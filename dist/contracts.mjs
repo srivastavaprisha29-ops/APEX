@@ -30,3 +30,41 @@ export function validateSimulationSample(sample) {
   finite(sample.distance,'distance',0);
   return sample;
 }
+
+/** GeoJSON longitude/latitude in degrees; display coordinates are not metres. */
+export function validateCircuit(feature) {
+ const g=feature?.geometry;
+ if(g?.type!=='LineString'||!Array.isArray(g.coordinates)||g.coordinates.length<3) throw new TypeError('A circuit LineString is required');
+ for(const point of g.coordinates){
+  if(!Array.isArray(point)||point.length<2) throw new TypeError('Invalid coordinate');
+  finite(point[0],'longitude',-180,180); finite(point[1],'latitude',-90,90);
+ }
+ if(new Set(g.coordinates.map(p=>p.slice(0,2).join(','))).size<3) throw new RangeError('Circuit requires three distinct points');
+ return feature;
+}
+export function validateTiming(row) {
+ for(const key of ['s1','s2','s3','total']){
+  if(row[key]===null) continue;
+  if(!Number.isSafeInteger(row[key])) throw new TypeError(key+' must be integer milliseconds or null');
+  finite(row[key],key,1,3600000);
+ }
+ return row;
+}
+export function validateTelemetrySeries(samples) {
+ if(!Array.isArray(samples)||!samples.length) throw new TypeError('Expected telemetry samples');
+ let previous=-Infinity;
+ for(const sample of samples){
+  finite(sample.time,'elapsed seconds',0);
+  if(sample.time<=previous) throw new RangeError('Timestamps must strictly increase');
+  finite(sample.speed,'speed m/s',0);
+  if(sample.curvature!==undefined) finite(sample.curvature,'curvature 1/m');
+  previous=sample.time;
+ }
+ return samples;
+}
+export function validateProvenance(source) {
+ if(!['fixture','simulation','measured'].includes(source.kind)) throw new TypeError('Unknown source kind');
+ if(typeof source.provider!=='string'||!source.provider.trim()) throw new TypeError('Provider required');
+ if(typeof source.revision!=='string'||!source.revision.trim()) throw new TypeError('Revision required');
+ return source;
+}
