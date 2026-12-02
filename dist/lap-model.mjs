@@ -1,6 +1,8 @@
+import {finite,validateLapLength,validateSimulationSample} from './contracts.mjs';
 import {samplePath} from './track-math.js';
 
 export function simulateLap(path, length) {
+  validateLapLength(length);
   const count = 480, step = length / count;
   const wrap = i => (i + count) % count;
   const points = Array.from({length:count}, (_,i) => samplePath(path,i/count));
@@ -33,6 +35,7 @@ export function simulateLap(path, length) {
 }
 
 export function sampleLap(lap,time) {
+  finite(time,'time');
   const t=((time%lap.duration)+lap.duration)%lap.duration;
   let lo=0,hi=lap.segments.length;
   while (hi-lo>1) {
@@ -44,7 +47,7 @@ export function sampleLap(lap,time) {
   const dt=t-a.start, speed=a.speed+a.acceleration*dt;
   const travelled=a.speed*dt+.5*a.acceleration*dt**2, fraction=travelled/lap.step;
   const pressure=.5*1.225*speed**2, drag=pressure*1.5;
-  return {x:a.x+(b.x-a.x)*fraction,z:a.z+(b.z-a.z)*fraction,
+  return validateSimulationSample({x:a.x+(b.x-a.x)*fraction,z:a.z+(b.z-a.z)*fraction,
     angle:Math.atan2(b.z-a.z,b.x-a.x),distance:a.distance+travelled,speed,
-    lateral:speed**2*a.curvature,acceleration:a.acceleration,drag,downforce:pressure*4.5,power:drag*speed};
+    lateral:speed**2*a.curvature,acceleration:a.acceleration,drag,downforce:pressure*4.5,power:drag*speed});
 }
