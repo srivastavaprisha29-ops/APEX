@@ -1,3 +1,4 @@
+import {validateTimingInventory,timingProvenance} from './timing-source.mjs';
 import {compare} from './timing-comparison.mjs';
 
 const panel = document.querySelector('#sector-timing');
@@ -29,6 +30,7 @@ async function discoverSource() {
     const session = catalog.sessions.find(item => item.session_key === 9590);
     if (!session) throw Error('Monza session is unavailable');
     const inventory = await load(new URL(session.laps_url, catalogUrl));
+    validateTimingInventory(inventory,session.provider,session.revision);
     return {
       ...inventory,
       provider: session.provider,
@@ -40,6 +42,8 @@ async function discoverSource() {
     };
   } catch {
     const fixture = await load(fixtureUrl);
+    validateTimingInventory(fixture,fixture.provider,fixture.revision);
+    if(fixture.provider!=='fixture') throw new TypeError('Expected synthetic fixture');
     const lapsByKey = new Map(fixture.laps.map(lap => [
       lap.driver_number + ':' + lap.lap, lap
     ]));
@@ -101,6 +105,9 @@ async function render(parameters) {
   results.hidden = true;
   prompt('Loading sector timings…');
   const data = await source.compare(parameters);
+  timingProvenance(data.first.provider,data.first.revision);
+  timingProvenance(data.second.provider,data.second.revision);
+  if(data.first.provider!==source.provider||data.second.provider!==source.provider) throw new TypeError('Mixed timing providers');
   if (data.first.revision !== source.revision || data.second.revision !== source.revision) {
     form.hidden = true;
     retry.hidden = false;

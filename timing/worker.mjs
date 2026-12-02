@@ -1,3 +1,5 @@
+import {timingProvenance} from '../dist/timing-source.mjs';
+import {timingError,logTimingFailure} from './errors.mjs';
 import {compare} from '../dist/timing-comparison.mjs';
 export {compare} from '../dist/timing-comparison.mjs';
 
@@ -29,7 +31,7 @@ async function readCatalog(db, pathname) {
     laps: results.map(({revision, ...lap}) => lap)}, {headers});
 }
 
-const unavailable = () => Response.json({error: 'Sector data is unavailable'}, {status: 503});
+const unavailable = () => timingError('TIMING_UNAVAILABLE','Sector data is unavailable',503);
 
 export default {
   async fetch(request, env) {
@@ -39,11 +41,11 @@ export default {
     if (request.method !== 'GET') return new Response(null, {status: 405, headers: {Allow: 'GET'}});
     const keys = [...url.searchParams.keys()];
     if (url.pathname !== path) {
-      if (keys.length) return Response.json({error: 'Unexpected query parameters'}, {status: 400});
+      if (keys.length) return timingError('INVALID_QUERY','Unexpected query parameters',400);
       try {
         return await readCatalog(env.TIMING, url.pathname);
       } catch (error) {
-        console.error('Timing catalog query failed', error);
+        logTimingFailure('catalog',error);
         return unavailable();
       }
     }
@@ -51,7 +53,7 @@ export default {
     const b = url.searchParams.get('b');
     const valid = value => /^(?:[1-9]|[1-4][0-9]|5[0-3])$/.test(value ?? '');
     if (keys.length !== 2 || !valid(a) || !valid(b)) {
-      return Response.json({error: 'Specify one lap from 1 to 53 for each driver'}, {status: 400});
+      return timingError('INVALID_LAP','Specify one lap from 1 to 53 for each driver',400);
     }
     try {
       const {results} = await env.TIMING.prepare(`
@@ -68,13 +70,16 @@ export default {
       `).bind(Number(a), Number(b)).all();
       if (results.length !== 2) return unavailable();
       const [first, second] = results;
+      timingProvenance(first.provider,first.revision);
+      timingProvenance(second.provider,second.revision);
+      if(first.provider!==second.provider||first.revision!==second.revision) return unavailable();
       const etag = `"${first.revision}-${a}-${b}"`;
       const headers = {ETag: etag, 'Cache-Control': 'private, no-cache'};
       if (request.headers.get('If-None-Match') === etag) return new Response(null, {status: 304, headers});
       return Response.json({session: sessionName, first, second,
         sectors: compare(first, second)}, {headers});
     } catch (error) {
-      console.error('Timing query failed', error);
+      logTimingFailure('comparison',error);
       return unavailable();
     }
   }
