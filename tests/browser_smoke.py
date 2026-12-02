@@ -35,6 +35,23 @@ def run():
             page.unroute("**/data/monza-sector-fixture.json")
             page.locator("#sector-retry").click()
             expect(page.locator("#sector-form")).to_be_visible()
+            page.locator("#track-filter").select_option("layouts")
+            expect(page.locator("#track-select option").first).to_be_attached()
+            options = page.locator("#track-select option").evaluate_all("(nodes) => nodes.map(n => ({value:n.value,label:n.textContent}))")
+            assert len(options) > 1
+            for option in options[:2]:
+                page.locator("#track-select").select_option(option["value"])
+                expect(page.locator("#track-name")).to_have_text(option["label"])
+                expect(page.locator("#track-unavailable")).to_be_hidden()
+            mobile = browser.new_page(viewport={"width":390,"height":844}, is_mobile=True, has_touch=True)
+            mobile.goto(f"http://127.0.0.1:{server.server_port}/", wait_until="domcontentloaded")
+            expect(mobile.locator("#scene svg")).to_be_visible()
+            mobile.locator('nav [data-tab="track"]').tap()
+            expect(mobile.locator("#sector-form")).to_be_visible()
+            expect(mobile.locator("#sector-status")).to_contain_text("Synthetic sample data")
+            mobile.locator("#sector-form button").tap()
+            expect(mobile.locator("#sector-results")).to_be_visible()
+            mobile.close()
             browser.close()
     finally:
         server.shutdown()
