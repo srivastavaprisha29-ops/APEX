@@ -1,10 +1,8 @@
-export const dynamicsAssumptions = {mass:800, gravity:9.80665, height:.32, wheelbase:3.6, track:1.65, frontShare:.46, mu:1.65};
+import {validateDynamics,validateVehicle} from './contracts.mjs';
+export const dynamicsAssumptions = Object.freeze(validateVehicle({mass:800, gravity:9.80665, height:.32, wheelbase:3.6, track:1.65, frontShare:.46, mu:1.65}));
 
 export function lapDynamics({speed,acceleration,lateral,drag,downforce,power}) {
-  for (const [name,value] of Object.entries({speed,acceleration,lateral,drag,downforce,power})) {
-    if (!Number.isFinite(value)) throw new TypeError(name + ' must be finite (SI units)');
-  }
-  if (speed < 0 || drag < 0 || downforce < 0 || power < 0) throw new RangeError('speed, drag, downforce and drag power must be nonnegative');
+  validateDynamics({speed,acceleration,lateral,drag,downforce,power});
   const {mass,gravity,height,wheelbase,track,frontShare,mu}=dynamicsAssumptions;
   const weight=mass*gravity, normal=weight+downforce;
   const tyre=mass*acceleration+drag, lateralForce=mass*lateral;
