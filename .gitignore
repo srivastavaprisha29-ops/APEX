@@ -8,3 +8,6 @@ artifacts/
 /dist/models/car.glb.gz
 
 /.wrangler/
+
+node_modules/
+dist/vendor/
