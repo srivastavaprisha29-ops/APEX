@@ -1,0 +1,2 @@
+# Vehicle livery loader
+The standalone loader accepts only reviewed replica entries, verifies SHA-256, checks self-contained GLB resources and requires texture and UV data. Embedded textures can represent paint, sponsor marks and driver numbers without recolouring. The review flags require human evidence; they do not independently establish authenticity or permission. No authentic assets are currently approved. Viewer selection integration and positive textured GLB fixture tests remain pending.
