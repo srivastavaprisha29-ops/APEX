@@ -277,7 +277,7 @@ async function selectVehicleGeometry(id){
   }
   if(software)throw Error('Textured replica requires WebGL');
   let loaded,lastError;
-  for(const candidate of replicaCandidates(entry,{compact:compactRenderer,saveData:navigator.connection?.saveData})){try{loaded=await loadVerifiedVehicle(candidate,{loader:new GLTFLoader()});break;}catch(error){lastError=error;if(revision!==selectionRevision)return;}}
+  for(const candidate of replicaCandidates(entry,{compact:compactRenderer,saveData:navigator.connection?.saveData})){try{loaded=await loadVerifiedVehicle(candidate,{loader:new GLTFLoader(),onProgress:({received,total})=>{if(revision===selectionRevision)$('#asset-status').textContent=total?'Loading vehicle '+Math.min(100,Math.round(received/total*100))+'%':'Loading vehicle '+(received/1048576).toFixed(1)+' MB';}});break;}catch(error){lastError=error;if(revision!==selectionRevision)return;}}
   if(!loaded)throw lastError||Error('No reviewed asset available');
   if(revision!==selectionRevision){disposeVehicleTree([loaded.scene]);return;}
   const root=loaded.scene;
