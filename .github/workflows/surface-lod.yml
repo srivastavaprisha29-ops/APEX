@@ -16,6 +16,19 @@ jobs:
       - run: python scripts/download-model.py
       - run: python scripts/prepare-model.py
       - run: python scripts/check-surface-lod.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run prepare:browser
+      - run: pip install -r tests/requirements-browser.lock.txt
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/surface_visual.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: surface-visual-comparison
+          path: visual-evidence/
       - uses: actions/upload-artifact@v4
         with:
           name: surface-lod-candidate
