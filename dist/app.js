@@ -3,6 +3,7 @@ import {reportFailure} from './resource-loader.mjs';
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {disposeVehicleTree,eachMaterial} from './vehicle-lifecycle.mjs';
+import {replicaCandidates} from './replica-quality.mjs';
 import {loadVerifiedVehicle} from './vehicle-assets.mjs';
 import {conceptMaterialSpec} from './vehicle-materials.mjs';
 import {SVGRenderer} from 'three/addons/renderers/SVGRenderer.js';
@@ -274,7 +275,9 @@ async function selectVehicleGeometry(id){
    return;
   }
   if(software)throw Error('Textured replica requires WebGL');
-  const loaded=await loadVerifiedVehicle(entry,{loader:new GLTFLoader()});
+  let loaded,lastError;
+  for(const candidate of replicaCandidates(entry,{compact:compactRenderer,saveData:navigator.connection?.saveData})){try{loaded=await loadVerifiedVehicle(candidate,{loader:new GLTFLoader()});break;}catch(error){lastError=error;if(revision!==selectionRevision)return;}}
+  if(!loaded)throw lastError||Error('No reviewed asset available');
   if(revision!==selectionRevision){disposeVehicleTree([loaded.scene]);return;}
   const root=loaded.scene;
   const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
