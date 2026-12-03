@@ -1,5 +1,6 @@
-import {validateTimingInventory,timingProvenance} from './timing-source.mjs';
-import {compare} from './timing-comparison.mjs';
+import {timingProvenance} from './timing-source.mjs';
+import {discoverSource} from './timing-client.mjs';
+import {reportFailure} from './resource-loader.mjs';
 
 const panel = document.querySelector('#sector-timing');
 const form = document.querySelector('#sector-form');
@@ -17,47 +18,6 @@ const caption = results.querySelector('caption');
 const catalogUrl = new URL('./api/v1/timing/sessions', import.meta.url);
 const fixtureUrl = new URL('./data/monza-sector-fixture.json', import.meta.url);
 let source, loading = false;
-
-async function load(url) {
-  const response = await fetch(url, {signal: AbortSignal.timeout(8000)});
-  if (!response.ok) throw Error('Timing request failed');
-  return response.json();
-}
-
-async function discoverSource() {
-  try {
-    const catalog = await load(catalogUrl);
-    const session = catalog.sessions.find(item => item.session_key === 9590);
-    if (!session) throw Error('Monza session is unavailable');
-    const inventory = await load(new URL(session.laps_url, catalogUrl));
-    validateTimingInventory(inventory,session.provider,session.revision);
-    return {
-      ...inventory,
-      provider: session.provider,
-      async compare(parameters) {
-        const url = new URL(session.comparison_url, catalogUrl);
-        url.search = parameters.toString();
-        return load(url);
-      }
-    };
-  } catch {
-    const fixture = await load(fixtureUrl);
-    validateTimingInventory(fixture,fixture.provider,fixture.revision);
-    if(fixture.provider!=='fixture') throw new TypeError('Expected synthetic fixture');
-    const lapsByKey = new Map(fixture.laps.map(lap => [
-      lap.driver_number + ':' + lap.lap, lap
-    ]));
-    return {
-      ...fixture,
-      compare(parameters) {
-        const first = lapsByKey.get('1:' + parameters.get('a'));
-        const second = lapsByKey.get('4:' + parameters.get('b'));
-        if (!first || !second) throw Error('Sample lap is unavailable');
-        return {first, second, sectors: compare(first, second)};
-      }
-    };
-  }
-}
 
 function prompt(message) {
   status.textContent = (source?.provider === 'fixture' ? 'Synthetic sample data · ' : '') + message;
@@ -85,7 +45,7 @@ async function discover() {
   retry.hidden = true;
   status.textContent = 'Loading available laps…';
   try {
-    source = await discoverSource();
+    source = await discoverSource({catalogUrl,fixtureUrl});
     const first = source.laps.filter(lap => lap.driver_number === 1);
     const second = source.laps.filter(lap => lap.driver_number === 4);
     if (!first.length || !second.length) throw Error('Both drivers need recorded laps');
@@ -93,7 +53,8 @@ async function discover() {
     populate('b', second);
     form.hidden = false;
     prompt('Choose one lap per driver.');
-  } catch {
+  } catch (error) {
+    reportFailure('timing','ui',error);
     status.textContent = 'Sector lap data is unavailable here. The track replay is still available.';
     retry.hidden = false;
   } finally {
