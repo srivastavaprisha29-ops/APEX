@@ -1,0 +1,2 @@
+# Adaptive rendering
+The WebGL garage adjusts pixel ratio from measured p90 frame intervals over 60-frame windows. Above 40 ms it reduces resolution by 0.25; below 20 ms for three windows it restores resolution gradually, with cooldown. Bounds 0.75 to device cap (1.5 compact, 2 desktop). Hidden tabs reset sampling; SVG unaffected. These are proposed heuristics, not measured device performance guarantees. No material or texture changes. Texture compression remains separate.

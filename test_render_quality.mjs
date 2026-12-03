@@ -1,0 +1,3 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {createQualityController} from './dist/render-quality.mjs';
+test('slow frames lower resolution, sustained fast frames recover with hysteresis',()=>{const q=createQualityController({maxRatio:1.5,windowSize:4,cooldown:0});let t=0;q.sample(t);const feed=(dt,n)=>{for(let i=0;i<n;i++)q.sample(t+=dt);};feed(50,4);assert.equal(q.ratio,1.25);feed(16,8);assert.equal(q.ratio,1.25);feed(16,4);assert.equal(q.ratio,1.5);feed(50,40);assert.equal(q.ratio,.75);});
+test('background gap and reset do not trigger degradation',()=>{const q=createQualityController({maxRatio:1,windowSize:2});q.sample(0);q.sample(10000);q.reset();q.sample(20000);q.sample(20016);assert.equal(q.ratio,1);});
