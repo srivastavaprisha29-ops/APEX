@@ -9,7 +9,14 @@ jobs:
         with:
           node-version: 24
       - run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Record generated npm lock
+        run: cat package-lock.json
       - run: npm run prepare:browser
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apex-prepared-static-site
+          path: dist/
+          if-no-files-found: error
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'

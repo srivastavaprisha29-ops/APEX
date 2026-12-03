@@ -22,3 +22,5 @@ Timing-client.mjs owns source discovery and fallback; resource-loader.mjs owns J
 
 ## Local renderer dependency candidate
 Run npm install --ignore-scripts --no-audit --no-fund and npm run prepare:browser before serving dist. Three.js is copied from the exact-version npm package, including its license. The desktop smoke test blocks external HTTPS requests to verify the core viewer does not need a CDN. npm integrity lock, production build integration, camera model and font availability remain open; do not deploy the changed import map without preparing vendor assets.
+
+The checked-in entry point retains the pinned CDN import map for existing static deployments. The preparation script rewrites it only in the generated working tree. Browser CI uploads the prepared static site; deploy that artifact for local rendering. For Worker deployments prepare assets before running Wrangler; the D1 ID in wrangler.jsonc is a placeholder and must be configured by the deployment owner. The existing Dockerfile serves ML only. The npm lock is generated and printed by CI for review before committing it; no integrity value is assumed.
