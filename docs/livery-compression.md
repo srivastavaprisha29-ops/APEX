@@ -1,0 +1,2 @@
+# Lossless livery compression
+Install scripts/requirements-livery.txt and run python scripts/optimize-livery.py original.glb optimized.glb. Only embedded RGB/RGBA PNGs without metadata are recompressed, with exact decoded pixel comparison. Extension-bearing GLBs and overlapping buffer views are rejected. JPEG, metadata-bearing PNG and other formats are preserved. Original retained; output never larger. This is not GPU texture compression (KTX2 remains future work). Real asset and visual validation pending.

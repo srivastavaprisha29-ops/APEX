@@ -1,0 +1,12 @@
+name: Livery compression
+on: [push, pull_request]
+jobs:
+  lossless:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r scripts/requirements-livery.txt
+      - run: python scripts/test_livery_compression.py
