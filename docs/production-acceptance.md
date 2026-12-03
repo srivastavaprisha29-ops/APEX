@@ -6,3 +6,6 @@ Entry point, app.js, track.js, circuit geometry and synthetic fixture passed ini
 
 ## Confirmed deployment drift (run 47104818919)
 app.js and track.js differ from checkout; three new modules and the API return HTTP 200 text/html. The static build now includes a revision and SHA-256 manifest. Download apex-prepared-static-site from the successful Browser integration run for the intended revision, publish its contents as the site root using the existing hosting provider, then run the production probe. Do not publish the repository root or the ML Docker image as the static site. Verify build-manifest.json revision and hashes after publishing. The timing API requires a separate configured Worker and D1 binding; static publishing alone does not enable it. No hosting credentials are stored here.
+
+## GitHub Pages deployment
+Select GitHub Actions in Settings > Pages. The custom pages workflow builds dist using npm ci, runs Node regression tests, publishes the prepared artifact on main, and probes the returned Pages URL. GitHub Pages is static hosting: the timing API and trained inference service are not deployed by this workflow. The old chatgpt.site demo is a separate endpoint and is not updated by Pages.
