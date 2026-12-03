@@ -1,0 +1,35 @@
+name: Surface LOD candidate
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r scripts/requirements-model.txt
+      - run: python scripts/download-model.py
+      - run: python scripts/prepare-model.py
+      - run: python scripts/check-surface-lod.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run prepare:browser
+      - run: pip install -r tests/requirements-browser.lock.txt
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/surface_visual.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: surface-visual-comparison
+          path: visual-evidence/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: surface-lod-candidate
+          path: dist/models/car-surface-preview.glb
