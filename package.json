@@ -1,0 +1,11 @@
+{
+  "name": "apex-engineering-lab",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "prepare:browser": "node scripts/prepare-browser-deps.mjs"
+  },
+  "dependencies": {
+    "three": "0.170.0"
+  }
+}

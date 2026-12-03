@@ -1,4 +1,4 @@
-"""Chromium smoke tests against the static site; external CDN required."""
+"""Chromium smoke tests against the static site; local Three.js assets required."""
 from functools import partial
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from threading import Thread
@@ -11,6 +11,7 @@ def run():
         with sync_playwright() as p:
             browser = p.chromium.launch(args=["--disable-webgl"])
             page = browser.new_page()
+            page.route('https://**/*', lambda route: route.abort())
             page.set_default_timeout(30000)
             page.goto(f"http://127.0.0.1:{server.server_port}/", wait_until="domcontentloaded")
             expect(page).to_have_title("APEX — F1 Engineering & Gesture Lab")
