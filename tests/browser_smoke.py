@@ -1,19 +1,22 @@
 """Chromium smoke tests against the static site; local Three.js assets required."""
+import os
 from functools import partial
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from threading import Thread
 from playwright.sync_api import sync_playwright, expect
 
 def run():
+    target = os.environ.get('APEX_SITE_URL')
     server = ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory="dist"))
     Thread(target=server.serve_forever, daemon=True).start()
+    base = target or f'http://127.0.0.1:{server.server_port}/'
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch(args=["--disable-webgl"])
             page = browser.new_page()
-            page.route('https://**/*', lambda route: route.abort())
+            page.route('https://**/*', lambda route: route.continue_() if target and route.request.url.startswith(base) else route.abort())
             page.set_default_timeout(30000)
-            page.goto(f"http://127.0.0.1:{server.server_port}/", wait_until="domcontentloaded")
+            page.goto(base, wait_until="domcontentloaded")
             expect(page).to_have_title("APEX — F1 Engineering & Gesture Lab")
             expect(page.locator("#scene svg")).to_be_visible()
             expect(page.locator("#mode")).to_contain_text("SOFTWARE 3D")
@@ -45,7 +48,7 @@ def run():
                 expect(page.locator("#track-name")).to_have_text(option["label"])
                 expect(page.locator("#track-unavailable")).to_be_hidden()
             mobile = browser.new_page(viewport={"width":390,"height":844}, is_mobile=True, has_touch=True)
-            mobile.goto(f"http://127.0.0.1:{server.server_port}/", wait_until="domcontentloaded")
+            mobile.goto(base, wait_until="domcontentloaded")
             expect(mobile.locator("#scene svg")).to_be_visible()
             mobile.locator('nav [data-tab="track"]').tap()
             expect(mobile.locator("#sector-form")).to_be_visible()
@@ -55,7 +58,7 @@ def run():
             mobile.close()
             for width in (360,390,768,1440):
                 layout = browser.new_page(viewport={"width":width,"height":900})
-                layout.goto(f"http://127.0.0.1:{server.server_port}/", wait_until="domcontentloaded")
+                layout.goto(base, wait_until="domcontentloaded")
                 expect(layout.locator("#scene svg")).to_be_visible()
                 for tab in ("explore","engineering","track","physics-lap","race-engineering","lab"):
                     layout.locator(f'nav [data-tab="{tab}"]').click()
