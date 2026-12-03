@@ -1,0 +1,2 @@
+# Batch B production acceptance
+Run node scripts/check-production.mjs with the public site URL (default: README demo). Set REQUIRE_TIMING_API=1 when the deployed Worker is expected. The probe is read-only; an optional API failure is reported, not treated as a pass for API certification. Verify deployed revision, desktop/mobile browser interaction, real GPU and camera separately. The D1 placeholder must be replaced by the deployment owner before Worker deployment. No production deployment is authorized or performed by this workflow.
