@@ -1,8 +1,6 @@
 name: Production read-only probe
 on:
   workflow_dispatch:
-  push:
-    branches: [phase-1-production-probe]
 permissions:
   contents: read
 jobs:
@@ -16,7 +14,7 @@ jobs:
       - name: Probe public deployment
         run: |
           set -o pipefail
-          node scripts/check-production.mjs | tee production-report.json
+          node scripts/check-production.mjs https://srivastavaprisha29-ops.github.io/APEX/ | tee production-report.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
