@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "vehicles": [
+    {
+      "id": "qvist",
+      "status": "concept",
+      "asset": "car-preview.glb",
+      "source": "https://sketchfab.com/3d-models/f1-2026-concept-polygon-model-ea3bde709b1e4dc9b0ec8557d106ed42",
+      "license": "CC BY 4.0"
+    },
+    {
+      "id": "rb19",
+      "status": "awaiting-licensed-asset",
+      "asset": null,
+      "livery": null
+    },
+    {
+      "id": "rb20",
+      "status": "awaiting-licensed-asset",
+      "asset": null,
+      "livery": null
+    },
+    {
+      "id": "rb21",
+      "status": "awaiting-licensed-asset",
+      "asset": null,
+      "livery": null
+    },
+    {
+      "id": "rb22",
+      "status": "awaiting-licensed-asset",
+      "asset": null,
+      "livery": null
+    },
+    {
+      "id": "mcl38",
+      "status": "awaiting-licensed-asset",
+      "asset": null,
+      "livery": null
+    },
+    {
+      "id": "sf24",
+      "status": "awaiting-licensed-asset",
+      "asset": null,
+      "livery": null
+    },
+    {
+      "id": "w15",
+      "status": "awaiting-licensed-asset",
+      "asset": null,
+      "livery": null
+    }
+  ]
+}
