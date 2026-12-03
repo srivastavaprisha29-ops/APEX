@@ -1,4 +1,4 @@
 trimesh==4.12.2
 numpy==2.4.6
 fast-simplification==0.2.0
-scipy>=1.15,<2
+scipy==1.17.1

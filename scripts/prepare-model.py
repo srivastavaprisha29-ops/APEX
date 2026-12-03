@@ -21,7 +21,29 @@ for node in scene.graph.nodes_geometry:
     # Simplify the actual surface, never replace it with a convex envelope.
     reduced=mesh.copy()
     if len(reduced.faces)>target:
-        reduced=reduced.simplify_quadric_decimation(face_count=target)
+        reduced=reduced.simplify_quadric_decimation(face_count=target,aggression=10)
+    # If topology prevents edge collapse, cluster nearby vertices on the actual
+    # surface, then remove collapsed faces. Never construct a convex hull.
+    if len(reduced.faces)>target:
+        vertices=np.asarray(mesh.vertices); faces=np.asarray(mesh.faces)
+        extent=float(np.max(np.ptp(vertices,axis=0)))
+        origin=vertices.min(axis=0)
+        best=None
+        for resolution in (512,384,256,192,128,96,64,48,32,24,16,12,8):
+            cells=np.floor((vertices-origin)/max(extent/resolution,1e-12)).astype(np.int64)
+            _,inverse=np.unique(cells,axis=0,return_inverse=True)
+            counts=np.bincount(inverse)
+            points=np.column_stack([np.bincount(inverse,weights=vertices[:,axis])/counts for axis in range(3)])
+            candidate=trimesh.Trimesh(vertices=points,faces=inverse[faces],process=False)
+            candidate.update_faces(candidate.nondegenerate_faces() & candidate.unique_faces())
+            candidate.remove_unreferenced_vertices()
+            if not len(candidate.faces): continue
+            if len(candidate.faces)>target:
+                candidate=candidate.simplify_quadric_decimation(face_count=target,aggression=10)
+            if 0<len(candidate.faces)<=target:
+                best=candidate; break
+        if best is None: raise ValueError(f'Cannot meet surface budget for {node}')
+        reduced=best
     if not len(reduced.faces) or not np.isfinite(reduced.vertices).all():
         raise ValueError(f'Invalid reduced mesh: {node}')
     reduced.visual=trimesh.visual.ColorVisuals(reduced,vertex_colors=[195,38,30,255] if any(x in node.lower() for x in ['body','chassis','nose','wing','sidepod','cover']) else [43,50,57,255])
