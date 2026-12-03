@@ -12,7 +12,14 @@
       "id": "rb19",
       "status": "awaiting-licensed-asset",
       "asset": null,
-      "livery": null
+      "livery": null,
+      "candidate": {
+        "source": "https://sketchfab.com/3d-models/oracle-red-bull-f1-car-rb19-2023-e4afe46f3aab4b23a418da06fc163821",
+        "creator": "Redgrund",
+        "listedLicense": "CC Attribution",
+        "listedTriangles": 675000,
+        "reviewStatus": "download-and-rights-review-pending"
+      }
     },
     {
       "id": "rb20",

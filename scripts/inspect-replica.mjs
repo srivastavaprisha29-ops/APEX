@@ -1,0 +1,10 @@
+import {readFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+const path=process.argv[2];if(!path)throw Error('Usage: node scripts/inspect-replica.mjs model.glb');
+const b=await readFile(path);
+if(b.length<20||b.readUInt32LE(0)!==0x46546c67||b.readUInt32LE(4)!==2||b.readUInt32LE(8)!==b.length||b.readUInt32LE(16)!==0x4e4f534a||b.readUInt32LE(12)>b.length-20)throw Error('Invalid GLB');
+const d=JSON.parse(b.subarray(20,20+b.readUInt32LE(12)).toString());
+const primitives=(d.meshes||[]).flatMap(m=>m.primitives);
+const report={bytes:b.length,sha256:createHash('sha256').update(b).digest('hex'),meshes:d.meshes?.length||0,materials:d.materials?.length||0,textures:d.textures?.length||0,uvPrimitives:primitives.filter(p=>p.attributes?.TEXCOORD_0!==undefined).length,externalResources:[...(d.images||[]),...(d.buffers||[])].filter(x=>x.uri&&!x.uri.startsWith('data:')).length};
+console.log(JSON.stringify(report,null,2));
+if(report.bytes>30*1024*1024||!report.textures||!report.uvPrimitives||report.externalResources)process.exitCode=1;
