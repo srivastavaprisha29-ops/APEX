@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {compare} from './scripts/compare-replica.mjs';
+test('reject lost textures, mapped primitives or external dependencies',()=>{const a={mappedPrimitives:3,materials:3,textures:2,externalResources:0,bytes:100};assert.equal(compare(a,a).structuralPass,true);for(const change of [{textures:1},{mappedPrimitives:2},{externalResources:1},{bytes:31*1024*1024}])assert.equal(compare(a,{...a,...change}).structuralPass,false);assert.equal(compare(a,a).visualReviewRequired,true);});
