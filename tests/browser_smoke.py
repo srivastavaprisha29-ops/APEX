@@ -52,6 +52,19 @@ def run():
             mobile.locator("#sector-form button").tap()
             expect(mobile.locator("#sector-results")).to_be_visible()
             mobile.close()
+            for width in (360,390,768,1440):
+                layout = browser.new_page(viewport={"width":width,"height":900})
+                layout.goto(f"http://127.0.0.1:{server.server_port}/", wait_until="domcontentloaded")
+                expect(layout.locator("#scene svg")).to_be_visible()
+                for tab in ("explore","engineering","track","physics-lap","race-engineering","lab"):
+                    layout.locator(f'nav [data-tab="{tab}"]').click()
+                    expect(layout.locator(f"#{tab}")).to_be_visible()
+                    if tab == "track":
+                        expect(layout.locator("#sector-form")).to_be_visible()
+                    layout.evaluate("document.fonts.ready")
+                    sizes = layout.evaluate("() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]")
+                    assert sizes[0] <= sizes[1]+1, f"Horizontal overflow: {width}px {tab}: {sizes}"
+                layout.close()
             browser.close()
     finally:
         server.shutdown()

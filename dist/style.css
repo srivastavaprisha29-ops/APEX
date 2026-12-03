@@ -285,3 +285,9 @@ body.viewer-expanded { overflow: hidden; }
 .race-chart-trace { stroke-dasharray:1; animation:race-chart-draw .7s ease-out both; }
 @keyframes race-chart-draw { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
 @media (prefers-reduced-motion:reduce) { .race-chart-trace { animation:none; } }
+
+/* Foundation: constrain intrinsic grid widths; keep wide tables locally scrollable. */
+main,.tab,.workspace > *, .lap-layout > *, .race-eng-grid > *, .lab-grid > * { min-width:0; }
+#sector-results { max-width:100%; overflow-x:auto; }
+select,input[type=file] { max-width:100%; }
+@media(max-width:760px){.lab-grid,.wide{grid-template-columns:minmax(0,1fr)} footer{flex-wrap:wrap;gap:8px} .track-controls > *{min-width:0} }
