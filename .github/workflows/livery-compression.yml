@@ -10,3 +10,4 @@ jobs:
           python-version: '3.11'
       - run: pip install -r scripts/requirements-livery.txt
       - run: python scripts/test_livery_compression.py
+      - run: python scripts/test_visual_comparison.py
