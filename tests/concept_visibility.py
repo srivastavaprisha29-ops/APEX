@@ -1,0 +1,27 @@
+"""Check actual viewer pixels, not just the presence of a canvas."""
+from functools import partial
+from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
+from threading import Thread
+from io import BytesIO
+from playwright.sync_api import sync_playwright,expect
+from PIL import Image
+server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory='dist'))
+Thread(target=server.serve_forever,daemon=True).start()
+try:
+ with sync_playwright() as p:
+    for name,args in [('software',['--disable-webgl']),('webgl',['--use-angle=swiftshader','--enable-unsafe-swiftshader'])]:
+        browser=p.chromium.launch(args=args)
+        page=browser.new_page(viewport={'width':1440,'height':1000})
+        page.route('https://**/*',lambda r:r.abort())
+        page.goto(f'http://127.0.0.1:{server.server_port}/',wait_until='domcontentloaded')
+        expect(page.locator('#asset-loading')).to_be_hidden(timeout=90000)
+        expect(page.locator('#scene '+('svg' if name=='software' else 'canvas'))).to_be_visible()
+        page.mouse.move(0,0)
+        page.wait_for_timeout(1000)
+        png=page.locator('#scene').screenshot(path=f'concept-{name}.png')
+        im=Image.open(BytesIO(png)).convert('RGB')
+        red=sum(r>85 and r>g*1.45 and r>b*1.35 for r,g,b in im.getdata())
+        assert red>max(300,im.width*im.height*.002), (name,red,im.size)
+        browser.close()
+finally:
+ server.shutdown();server.server_close()

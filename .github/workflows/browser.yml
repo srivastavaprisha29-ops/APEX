@@ -29,3 +29,12 @@ jobs:
           name: webgl-livery-evidence
           path: webgl-livery.png
       - run: python tests/vehicle_switching.py
+      - run: pip install -r scripts/requirements-livery.txt
+      - run: python -m pip install -r scripts/requirements-model.txt
+      - run: python scripts/download-model.py
+      - run: python tests/concept_visibility.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: concept-visibility-evidence
+          path: concept-*.png
