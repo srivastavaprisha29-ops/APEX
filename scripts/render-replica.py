@@ -19,7 +19,14 @@ def render(path,destination):
     load(path)
     scene=bpy.context.scene
     scene.render.engine='CYCLES'
-    scene.cycles.samples=16
+    scene.cycles.device='CPU'
+    scene.cycles.use_denoising=False
+    scene.cycles.samples=32
+    scene.cycles.use_adaptive_sampling=False
+    scene.render.threads_mode='FIXED'
+    scene.render.threads=4
+    for layer in scene.view_layers:
+        layer.cycles.use_denoising=False
     scene.cycles.seed=42
     scene.render.resolution_x=512
     scene.render.resolution_y=512
