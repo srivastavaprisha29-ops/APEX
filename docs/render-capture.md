@@ -1,0 +1,2 @@
+# Automated multi-angle capture
+Run Blender 4.x in background: blender -b -t 4 --python-exit-code 1 --python scripts/render-replica.py -- original.glb optimized.glb renders. Then python scripts/compare-visuals.py renders/original renders/candidate. Both models use source-derived framing, identical orthographic cameras, fixed lighting and seed, transparent 512px PNGs. Axes assume Blender Z-up and vehicle front -Y; verify orientation for each asset. This offline CPU renderer is not WebGL and does not certify browser parity. Blender execution and authentic asset tests pending.
