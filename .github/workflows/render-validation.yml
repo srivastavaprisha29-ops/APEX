@@ -1,0 +1,34 @@
+name: Replica render validation
+on:
+  pull_request:
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/render-validation.yml'
+  workflow_dispatch:
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y blender
+      - run: blender --version && pip install -r scripts/requirements-livery.txt
+      - run: blender -b -t 4 --python-exit-code 1 --python scripts/create-render-fixtures.py -- fixtures
+      - run: blender -b -t 4 --python-exit-code 1 --python scripts/render-replica.py -- fixtures/original.glb fixtures/identical.glb renders/positive
+      - run: python scripts/compare-visuals.py renders/positive/original renders/positive/candidate > renders/positive.json
+      - run: blender -b -t 4 --python-exit-code 1 --python scripts/render-replica.py -- fixtures/original.glb fixtures/degraded.glb renders/negative
+      - run: |
+          set +e
+          python scripts/compare-visuals.py renders/negative/original renders/negative/candidate > renders/negative.json
+          code=$?
+          set -e
+          test "$code" = 1
+          python -c "import json; r=json.load(open('renders/negative.json')); assert not r['candidate_pass'] and len(r['views'])==5"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: replica-render-evidence
+          path: renders/
