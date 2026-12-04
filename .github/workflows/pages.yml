@@ -52,3 +52,7 @@ jobs:
         env:
           APEX_SITE_URL: ${{ steps.deployment.outputs.page_url }}
         run: python tests/browser_smoke.py
+      - name: Verify deployed vehicle switching
+        env:
+          APEX_SITE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: python tests/vehicle_switching.py
