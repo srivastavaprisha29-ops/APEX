@@ -28,3 +28,4 @@ jobs:
         with:
           name: webgl-livery-evidence
           path: webgl-livery.png
+      - run: python tests/vehicle_switching.py
