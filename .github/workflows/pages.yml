@@ -21,6 +21,10 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: node --test test_*.mjs timing/test_timing.mjs
       - run: npm run prepare:browser
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python scripts/download-model.py
       - run: node scripts/build-manifest.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
@@ -52,3 +56,13 @@ jobs:
         env:
           APEX_SITE_URL: ${{ steps.deployment.outputs.page_url }}
         run: python tests/browser_smoke.py
+      - run: pip install -r scripts/requirements-livery.txt
+      - name: Verify production concept visibility
+        env:
+          APEX_SITE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: python tests/concept_visibility.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: production-concept-visibility
+          path: concept-*.png
