@@ -3,6 +3,8 @@ from functools import partial
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from threading import Thread
 from io import BytesIO
+import os
+from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright,expect
 from PIL import Image
 server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory='dist'))
@@ -12,10 +14,12 @@ try:
     for name,args in [('software',['--disable-webgl']),('webgl',['--use-angle=swiftshader','--enable-unsafe-swiftshader'])]:
         browser=p.chromium.launch(args=args)
         page=browser.new_page(viewport={'width':1440,'height':1000})
-        page.route('https://**/*',lambda r:r.abort())
-        page.goto(f'http://127.0.0.1:{server.server_port}/',wait_until='domcontentloaded')
+        base=os.environ.get('APEX_SITE_URL',f'http://127.0.0.1:{server.server_port}/')
+        page.route('https://**/*',lambda r:r.continue_() if urlsplit(r.request.url).netloc==urlsplit(base).netloc else r.abort())
+        page.goto(base,wait_until='domcontentloaded')
         expect(page.locator('#asset-loading')).to_be_hidden(timeout=90000)
         expect(page.locator('#scene '+('svg' if name=='software' else 'canvas'))).to_be_visible()
+        if name=='webgl': expect(page.locator('#asset-status')).to_contain_text('Full-detail licensed model loaded.')
         page.mouse.move(0,0)
         page.wait_for_timeout(1000)
         png=page.locator('#scene').screenshot(path=f'concept-{name}.png')
