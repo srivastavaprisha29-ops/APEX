@@ -1,5 +1,7 @@
 """Exercise actual viewer selection with delayed and failed catalog requests."""
 import asyncio
+import os
+from urllib.parse import urlsplit
 from functools import partial
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from threading import Thread
@@ -11,7 +13,10 @@ async def run(base):
         page=await browser.new_page()
         errors=[]
         page.on('pageerror',lambda error: errors.append(str(error)))
-        await page.route('https://**/*',lambda route: route.abort())
+        async def filter_external(route):
+            if urlsplit(route.request.url).netloc==urlsplit(base).netloc: await route.continue_()
+            else: await route.abort()
+        await page.route('https://**/*',filter_external)
         await page.goto(base,wait_until='domcontentloaded')
         await expect(page.locator('#asset-loading')).to_be_hidden(timeout=60000)
         selector=page.locator('#car-select')
@@ -52,6 +57,9 @@ async def run(base):
         assert not errors,errors
         await browser.close()
 if __name__=='__main__':
+    if os.environ.get('APEX_SITE_URL'):
+        asyncio.run(run(os.environ['APEX_SITE_URL']))
+        raise SystemExit(0)
     server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory='dist'))
     Thread(target=server.serve_forever,daemon=True).start()
     try: asyncio.run(run(f'http://127.0.0.1:{server.server_port}/'))
