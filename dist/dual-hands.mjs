@@ -1,10 +1,11 @@
+import {DepthClutch} from './depth-clutch.mjs';
 import {Manipulator} from './gestures.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const valid=h=>Array.isArray(h)&&h.length>=21&&h.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y));
 export class DualHands {
- constructor(){this.navigation=new Manipulator();this.reset()}
- reset(){this.navigation.reset();this.cursor=null;this.armed=false;this.size=null;this.side=null;this.navPoint=null;this.openFrames=0;this.closeFrames=0;this.navFrames=0;this.anchor=null}
+ constructor(){this.navigation=new Manipulator();this.depth=new DepthClutch();this.reset()}
+ reset(){this.navigation.reset();this.depth.reset();this.cursor=null;this.armed=false;this.size=null;this.side=null;this.navPoint=null;this.openFrames=0;this.closeFrames=0;this.navFrames=0;this.anchor=null}
  update(hands,sides,nav='Left',sensitivity=.65){
  if(this.side!==nav){this.reset();this.side=nav}
  const unique=side=>{const h=sides.filter(s=>s===side).length===1?hands[sides.indexOf(side)]:null;return valid(h)?h:null};
@@ -15,7 +16,7 @@ export class DualHands {
  const action=this.navigation.update(this.navFrames>=2?[n]:[],this.navFrames>=2?[nav]:[]);
  const gain=Number.isFinite(sensitivity)?clamp(sensitivity,.25,1.2):.65;
  for(const key of ['dx','dy','yaw','pitch','roll'])if(action[key]!==undefined)action[key]=Math.abs(action[key])<.003?0:action[key]*gain;
- if(usable&&action.mode==='grab'){const size=distance(n[9],n[0]);if(this.size&&size>.025){const ratio=size/this.size;if(Math.abs(ratio-1)>.025){action.scaleRatio=clamp(ratio,.97,1.03);this.size=size}}else this.size=size}else this.size=null;
+ const depth=this.depth.update(n?distance(n[9],n[0]):0,Boolean(usable&&action.mode==='grab'));action.depthReady=depth.ready;if(depth.ready){action.scaleRatio=depth.ratio;action.relativeDepth=depth.relative}
  if(!h){this.cursor=null;this.armed=false;this.openFrames=this.closeFrames=0;this.anchor=null;return {action,cursor:null,select:false,armed:false}}
  const ratio=distance(h[4],h[8])/Math.max(.025,distance(h[9],h[0]));
  const p={x:clamp(1-h[8].x,0,1),y:clamp(h[8].y,0,1)};
