@@ -22,6 +22,12 @@ jobs:
       - run: python -m pip install -r tests/requirements-browser.lock.txt
       - run: python -m playwright install --with-deps chromium
       - run: python tests/browser_smoke.py
+      - run: python tests/spatial_studio.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: spatial-studio-evidence
+          path: spatial-studio.png
       - run: python tests/webgl_livery.py
       - uses: actions/upload-artifact@v4
         if: always()
