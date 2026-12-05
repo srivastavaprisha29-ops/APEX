@@ -1,4 +1,5 @@
 import {finite,validateLapLength,validateSimulationSample} from './contracts.mjs';
+import {aero,forceEnvelope,lapVehicle} from './lap-forces.mjs';
 import {samplePath} from './track-math.js';
 
 export function simulateLap(path, length) {
@@ -13,14 +14,24 @@ export function simulateLap(path, length) {
   });
   const speeds = curvature.map((k,i) => Math.min(88,Math.sqrt(22/Math.max(
     Math.abs(k),Math.abs(curvature[wrap(i-1)]),1e-6))));
-  // Sweep the closed loop twice in each direction to enforce acceleration and braking limits.
-  for (let i=0;i<count*2;i++) {
-    const at=i%count, next=wrap(at+1);
-    speeds[next]=Math.min(speeds[next],Math.sqrt(speeds[at]**2+10*step));
-  }
-  for (let i=count*2-1;i>=0;i--) {
-    const at=i%count, next=wrap(at+1);
-    speeds[at]=Math.min(speeds[at],Math.sqrt(speeds[next]**2+24*step));
+  // Conservative segment envelope: evaluate the whole speed interval using
+  // minimum grip, maximum lateral demand and maximum drag for acceleration.
+  const limits=(lo,hi,k)=>{
+    const low=forceEnvelope(lo,0),high=forceEnvelope(hi,k);
+    const available=Math.sqrt(Math.max(0,low.grip**2-high.lateral**2));
+    return {accel:Math.max(0,Math.min(5,(Math.min(available,lapVehicle.wheelPower/Math.max(hi,1))-high.drag)/lapVehicle.mass)),brake:Math.min(12,(available+low.drag)/lapVehicle.mass)};
+  };
+  // Reduce speeds monotonically until every segment meets its conservative bound.
+  for(let pass=0;pass<count*2;pass++){
+    let changed=false;
+    for(let i=0;i<count;i++){
+      const j=wrap(i+1),a=speeds[i],b=speeds[j],k=curvature[i];
+      const cap=limits(Math.min(a,b),Math.max(a,b),k);
+      if(b*b>a*a+2*step*cap.accel+1e-7){speeds[j]=Math.sqrt(a*a+2*step*cap.accel);changed=true}
+      else if(a*a>b*b+2*step*cap.brake+1e-7){speeds[i]=Math.sqrt(b*b+2*step*cap.brake);changed=true}
+    }
+    if(!changed)break;
+    if(pass===count*2-1)throw Error('Lap force envelope did not converge');
   }
   let duration=0;
   const segments=points.map((point,i)=>{
@@ -46,8 +57,8 @@ export function sampleLap(lap,time) {
   const a=lap.segments[lo], b=lap.segments[(lo+1)%lap.segments.length];
   const dt=t-a.start, speed=a.speed+a.acceleration*dt;
   const travelled=a.speed*dt+.5*a.acceleration*dt**2, fraction=travelled/lap.step;
-  const pressure=.5*1.225*speed**2, drag=pressure*1.5;
+  const {drag,downforce}=aero(speed);
   return validateSimulationSample({x:a.x+(b.x-a.x)*fraction,z:a.z+(b.z-a.z)*fraction,
     angle:Math.atan2(b.z-a.z,b.x-a.x),distance:a.distance+travelled,speed,
-    lateral:speed**2*a.curvature,acceleration:a.acceleration,drag,downforce:pressure*4.5,power:drag*speed});
+    lateral:speed**2*a.curvature,acceleration:a.acceleration,drag,downforce,power:drag*speed});
 }

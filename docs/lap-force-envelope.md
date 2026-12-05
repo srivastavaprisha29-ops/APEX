@@ -1,0 +1,2 @@
+# Lap force envelope
+Educational point-mass model, 800 kg, 550 kW wheel power, constant friction and aerodynamic areas. Existing teaching caps retained. Conservative segment bounds reduce speeds until convergence. Not calibrated to any team or measured lap; no tyre temperature, gears or load sensitivity. Zero positive acceleration is allowed when the envelope is negative; this is a teaching approximation, not a full equilibrium solver.
