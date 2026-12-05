@@ -1,18 +1,29 @@
 import {Manipulator} from './gestures.js';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const valid=h=>Array.isArray(h)&&h.length>=21&&h.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y));
 export class DualHands {
  constructor(){this.navigation=new Manipulator();this.reset()}
- reset(){this.navigation.reset();this.cursor=null;this.armed=false;this.size=null;this.side=null;this.navPoint=null}
- update(hands,sides,nav='Left'){
+ reset(){this.navigation.reset();this.cursor=null;this.armed=false;this.size=null;this.side=null;this.navPoint=null;this.openFrames=0;this.closeFrames=0;this.navFrames=0;this.anchor=null}
+ update(hands,sides,nav='Left',sensitivity=.65){
  if(this.side!==nav){this.reset();this.side=nav}
- const unique=side=>sides.filter(s=>s===side).length===1?hands[sides.indexOf(side)]:null;
- const n=unique(nav), h=unique(nav==='Left'?'Right':'Left');
- const action=this.navigation.update(n?[n]:[],n?[nav]:[]);if(action.dx!==undefined){action.dx*=.65;action.dy*=.65}if(action.yaw!==undefined){action.yaw*=.65;action.pitch*=.65;action.roll*=.65}
- if(n){const size=Math.hypot(n[9].x-n[0].x,n[9].y-n[0].y);if(action.mode==='grab'&&this.size&&size>.025)action.scaleRatio=Math.max(.94,Math.min(1.06,size/this.size));this.size=action.mode==='grab'?size:null}else this.size=null;
- if(!h){this.cursor=null;this.armed=false;return {action,cursor:null,select:false}}
- const size=Math.max(.025,Math.hypot(h[9].x-h[0].x,h[9].y-h[0].y)),ratio=Math.hypot(h[4].x-h[8].x,h[4].y-h[8].y)/size;
- const p={x:Math.max(0,Math.min(1,1-h[8].x)),y:Math.max(0,Math.min(1,h[8].y))};
- this.cursor=this.cursor?{x:.45*p.x+.55*this.cursor.x,y:.45*p.y+.55*this.cursor.y}:p;
- let select=false;if(ratio>.48)this.armed=true;else if(ratio<.30&&this.armed){select=true;this.armed=false}
+ const unique=side=>{const h=sides.filter(s=>s===side).length===1?hands[sides.indexOf(side)]:null;return valid(h)?h:null};
+ const n=unique(nav),h=unique(nav==='Left'?'Right':'Left');
+ const open=n&&[8,12,16,20].filter(i=>distance(n[i],n[0])>distance(n[i-2],n[0])*1.12).length>=3;
+ const pinch=n&&distance(n[4],n[8])/Math.max(.025,distance(n[0],n[9]))<(this.navigation.pinches.get(nav)?.48:.30);
+ const usable=n&&(open||pinch);this.navFrames=usable?this.navFrames+1:0;
+ const action=this.navigation.update(this.navFrames>=2?[n]:[],this.navFrames>=2?[nav]:[]);
+ const gain=Number.isFinite(sensitivity)?clamp(sensitivity,.25,1.2):.65;
+ for(const key of ['dx','dy','yaw','pitch','roll'])if(action[key]!==undefined)action[key]=Math.abs(action[key])<.003?0:action[key]*gain;
+ if(usable&&action.mode==='grab'){const size=distance(n[9],n[0]);if(this.size&&size>.025){const ratio=size/this.size;if(Math.abs(ratio-1)>.025){action.scaleRatio=clamp(ratio,.97,1.03);this.size=size}}else this.size=size}else this.size=null;
+ if(!h){this.cursor=null;this.armed=false;this.openFrames=this.closeFrames=0;this.anchor=null;return {action,cursor:null,select:false,armed:false}}
+ const ratio=distance(h[4],h[8])/Math.max(.025,distance(h[9],h[0]));
+ const p={x:clamp(1-h[8].x,0,1),y:clamp(h[8].y,0,1)};
+ if(!this.cursor)this.cursor=p;
+ if(ratio<.30&&this.armed){if(!this.closeFrames)this.anchor={...this.cursor};this.closeFrames++}else{this.closeFrames=0;this.anchor=null}
+ if(!this.anchor){const d=distance(p,this.cursor),alpha=clamp(.18+d*5,.18,.8);if(d>.003)this.cursor={x:this.cursor.x+alpha*(p.x-this.cursor.x),y:this.cursor.y+alpha*(p.y-this.cursor.y)}}
+ this.openFrames=ratio>.48?this.openFrames+1:0;if(this.openFrames>=2)this.armed=true;
+ let select=false;if(this.closeFrames>=2&&this.armed){select=true;this.armed=false;this.cursor=this.anchor;this.anchor=null;this.closeFrames=0}
  return {action,cursor:this.cursor,select,armed:this.armed};
  }
 }
