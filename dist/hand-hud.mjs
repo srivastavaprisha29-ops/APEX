@@ -10,6 +10,6 @@ export function paintHUD(c,h,state){
  c.setLineDash([3,6]);c.globalAlpha=.65;c.beginPath();c.arc(0,0,h.r+8,0,Math.PI*2);c.stroke();c.setLineDash([]);
  c.globalAlpha=1;c.lineWidth=4;c.beginPath();c.arc(0,0,h.r,-Math.PI/2,-Math.PI/2+Math.PI*2*h.strength);c.stroke();
  c.lineWidth=1;for(let i=0;i<4;i++){const a=i*Math.PI/2;c.beginPath();c.moveTo(Math.cos(a)*(h.r+10),Math.sin(a)*(h.r+10));c.lineTo(Math.cos(a)*(h.r+16),Math.sin(a)*(h.r+16));c.stroke()}
- c.font='600 10px monospace';c.textAlign='center';c.fillText(h.role,0,h.r+28);c.font='10px monospace';c.fillText(h.role==='NAVIGATION'?(state?.action?.mode==='grab'?'GRAB / SCALE':'ROTATE'):(active?'PINCH / RELEASE':'POINT / SELECT'),0,h.r+41);c.restore();
+ c.font='600 10px monospace';c.textAlign='center';c.fillText(h.role,0,h.r+28);c.font='10px monospace';c.fillText(h.role==='NAVIGATION'?(state?.action?.mode==='grab'?(state.action.depthReady?'GRAB / SCALE':'GRAB / CALIBRATING'):state?.action?.mode==='rotate'?'ROTATE':'WAITING'):(active?'PINCH / RELEASE':'POINT / SELECT'),0,h.r+41);c.restore();
  c.save();c.strokeStyle=color;c.lineWidth=1;c.globalAlpha=.8;c.beginPath();c.moveTo(h.thumb.x,h.thumb.y);c.lineTo(h.tip.x,h.tip.y);c.stroke();c.beginPath();c.arc(h.tip.x,h.tip.y,5,0,Math.PI*2);c.stroke();c.restore();
 }
