@@ -5,11 +5,12 @@ const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const valid=h=>Array.isArray(h)&&h.length>=21&&h.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y));
 export class DualHands {
  constructor(){this.navigation=new Manipulator();this.depth=new DepthClutch();this.reset()}
- reset(){this.navigation.reset();this.depth.reset();this.cursor=null;this.armed=false;this.size=null;this.side=null;this.navPoint=null;this.openFrames=0;this.closeFrames=0;this.navFrames=0;this.anchor=null}
- update(hands,sides,nav='Left',sensitivity=.65){
+ reset(){this.navigation.reset();this.depth.reset();this.pair=new Manipulator();this.pairFrames=0;this.cursor=null;this.armed=false;this.size=null;this.side=null;this.navPoint=null;this.openFrames=0;this.closeFrames=0;this.navFrames=0;this.anchor=null}
+ update(hands,sides,nav='Left',sensitivity=.65,operation='independent'){
  if(this.side!==nav){this.reset();this.side=nav}
  const unique=side=>{const h=sides.filter(s=>s===side).length===1?hands[sides.indexOf(side)]:null;return valid(h)?h:null};
  const n=unique(nav),h=unique(nav==='Left'?'Right':'Left');
+ if(operation!=='independent'){this.navigation.reset();this.depth.reset();this.cursor=null;this.armed=false;this.openFrames=this.closeFrames=0;this.anchor=null;const validPair=n&&h;const a=validPair?this.pair.update([n,h],[nav,nav==='Left'?'Right':'Left']):this.pair.update([],[]);const expected=operation==='zoom'?'scale':'explode';return {action:a.mode===expected?a:{mode:'idle'},cursor:null,select:false,armed:false};}this.pair.reset();
  const open=n&&[8,12,16,20].filter(i=>distance(n[i],n[0])>distance(n[i-2],n[0])*1.12).length>=3;
  const pinch=n&&distance(n[4],n[8])/Math.max(.025,distance(n[0],n[9]))<(this.navigation.pinches.get(nav)?.48:.30);
  const usable=n&&(open||pinch);this.navFrames=usable?this.navFrames+1:0;
