@@ -1,0 +1,20 @@
+name: Detailed car performance candidate
+on:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r scripts/requirements-performance.txt
+      - run: python scripts/download-model.py
+      - run: python scripts/prepare-performance-model.py
+      - run: python scripts/check-performance-model.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: detailed-performance-candidate
+          path: dist/models/car-surface-preview.glb
