@@ -14,7 +14,7 @@ if(id==='caliper'){for(const z of [-.35,.35])mesh(g,new THREE.BoxGeometry(.55,.8
 if(id==='pads')for(const z of [-.16,.16])mesh(g,new THREE.BoxGeometry(.32,.65,.09),0x806a45,1.05,0,z);
 if(id==='duct')mesh(g,new THREE.BoxGeometry(.55,.4,.7),0x333c48,-1.5,0,0);
 }
-spread.oninput=()=>{const v=Number(spread.value);groups.forEach((g,i)=>g.position.z=offsets[g.name]*v)};describe();renderer.setAnimationLoop(()=>{if(!host.getClientRects().length)return;controls.update();renderer.render(scene,camera)})}
+spread.oninput=()=>{const v=Number(spread.value);groups.forEach(g=>g.position.z=offsets[g.name]*v);host.dataset.explosion=String(v)};spread.oninput();describe();const resize=()=>{const width=host.clientWidth;if(!width)return;renderer.setSize(width,360);camera.aspect=width/360;camera.updateProjectionMatrix()};new ResizeObserver(resize).observe(host);renderer.setAnimationLoop(()=>{if(!host.getClientRects().length)return;controls.update();renderer.render(scene,camera);host.dataset.rendered='true'})}
 for(const [id,name] of parts){const o=document.createElement('option');o.value=id;o.textContent=name;select.append(o)}select.onchange=describe;document.querySelector('[data-tab="atlas"]').addEventListener('click',()=>requestAnimationFrame(init));describe();
 
 const speed=document.querySelector('#atlas-speed'), force=document.querySelector('#atlas-force');function calculate(){const v=Number(speed.value)/3.6,F=Number(force.value);document.querySelector('#atlas-result').textContent='Illustrative torque: '+(.4*F*.12).toFixed(0)+' N·m · vehicle kinetic energy: '+(800*v*v/2000).toFixed(1)+' kJ';}speed.oninput=force.oninput=calculate;calculate();
