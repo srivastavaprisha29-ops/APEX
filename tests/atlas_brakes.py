@@ -25,6 +25,10 @@ try:
     for part in ['upper','lower','pushrod','rocker','damper','rack','upright']:
         page.locator('#atlas-part').select_option(part)
         expect(page.locator('#atlas-detail')).not_to_be_empty()
+    page.locator('#atlas-isolate').check()
+    expect(page.locator('#atlas-view')).to_have_attribute('data-visible-parts','1')
+    page.locator('#atlas-isolate').uncheck()
+    expect(page.locator('#atlas-view')).to_have_attribute('data-visible-parts','7')
     expect(page.locator('#atlas-spring-result')).to_contain_text('1536 N')
     page.locator('#atlas-system').select_option('brakes')
     expect(page.locator('#atlas-part option')).to_have_count(5)
