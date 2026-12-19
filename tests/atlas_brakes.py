@@ -25,6 +25,8 @@ try:
     for part in ['upper','lower','pushrod','rocker','damper','rack','upright']:
         page.locator('#atlas-part').select_option(part)
         expect(page.locator('#atlas-detail')).not_to_be_empty()
+    page.locator('#atlas-focus').click()
+    page.locator('#atlas-reset-view').click()
     page.locator('#atlas-isolate').check()
     expect(page.locator('#atlas-view')).to_have_attribute('data-visible-parts','1')
     page.locator('#atlas-isolate').uncheck()
