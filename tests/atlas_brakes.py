@@ -14,6 +14,7 @@ try:
     expect(page.locator('#atlas-view canvas')).to_have_count(0)
     page.locator('nav [data-tab=atlas]').click()
     expect(page.locator('#atlas-view')).to_have_attribute('data-rendered','true',timeout=60000)
+    assert int(page.locator('#atlas-view').get_attribute('data-triangles')) > 5000
     for part in ['disc','caliper','pads','hub','duct']:
         page.locator('#atlas-part').select_option(part)
         expect(page.locator('#atlas-detail')).not_to_be_empty()
