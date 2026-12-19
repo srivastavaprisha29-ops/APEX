@@ -21,6 +21,13 @@ try:
     expect(page.locator('#atlas-view')).to_have_attribute('data-explosion','2')
     page.locator('#atlas-force').evaluate("(e)=>{e.value=20000;e.dispatchEvent(new Event('input'))}")
     expect(page.locator('#atlas-result')).to_contain_text('960 N·m')
+    page.locator('#atlas-system').select_option('suspension')
+    for part in ['upper','lower','pushrod','rocker','damper','rack','upright']:
+        page.locator('#atlas-part').select_option(part)
+        expect(page.locator('#atlas-detail')).not_to_be_empty()
+    expect(page.locator('#atlas-spring-result')).to_contain_text('1536 N')
+    page.locator('#atlas-system').select_option('brakes')
+    expect(page.locator('#atlas-part option')).to_have_count(5)
     page.set_viewport_size({'width':390,'height':844})
     page.wait_for_function("document.querySelector('#atlas-view canvas').clientWidth <= document.querySelector('#atlas-view').clientWidth")
     page.locator('#atlas-view').screenshot(path='atlas-brakes.png',timeout=60000)
