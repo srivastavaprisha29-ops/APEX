@@ -22,7 +22,10 @@ try:
         if name=='webgl': expect(page.locator('#asset-status')).to_contain_text('Full-detail licensed model loaded.')
         page.mouse.move(0,0)
         page.wait_for_timeout(1000)
-        png=page.locator('#scene').screenshot(path=f'concept-{name}.png')
+        page.locator('#scene').evaluate("(e)=>e.scrollIntoView({block:'center',behavior:'instant'})")
+        box=page.locator('#scene').bounding_box(timeout=60000)
+        assert box and box['width']>0 and box['height']>0, box
+        png=page.screenshot(clip=box,path=f'concept-{name}.png',timeout=120000,animations='disabled')
         im=Image.open(BytesIO(png)).convert('RGB')
         red=sum(r>85 and r>g*1.45 and r>b*1.35 for r,g,b in im.getdata())
         assert red>max(300,im.width*im.height*.002), (name,red,im.size)
