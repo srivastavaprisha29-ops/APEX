@@ -15,8 +15,11 @@ try:
  with sync_playwright() as p:
     browser=p.chromium.launch(args=['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     images={}
+    sizes={}
+    medians={}
     for mode in ('original','candidate'):
         asset.write_bytes(original if mode=='original' else candidate)
+        sizes[mode]=asset.stat().st_size
         times=[]
         for trial in range(3):
             page=browser.new_page(viewport={'width':1440,'height':1000})
@@ -29,12 +32,32 @@ try:
             expect(page.locator('#asset-status')).to_contain_text('Full-detail licensed model loaded.',timeout=90000)
             times.append(time.monotonic()-start)
             if trial==0:
-                page.locator('#scene').screenshot(path=f'performance-{mode}.png',timeout=120000)
+                page.locator('#reset').evaluate('(e)=>e.click()')
+                page.mouse.move(0,0)
+                page.locator('#scene').evaluate("(e)=>e.scrollIntoView({block:'center',behavior:'instant'})")
+                page.wait_for_timeout(1500)
+                box=page.locator('#scene').bounding_box(timeout=60000)
+                assert box and box['width']>0 and box['height']>0
+                page.screenshot(clip=box,path=f'performance-{mode}.png',timeout=120000,animations='disabled')
                 images[mode]=np.asarray(Image.open(f'performance-{mode}.png').convert('RGB')).astype(float)
             page.close()
-        print(mode,'median seconds',statistics.median(times),flush=True)
+        medians[mode]=statistics.median(times)
+        print(mode,'median seconds',medians[mode],'gzip bytes',sizes[mode],flush=True)
     assert images['original'].shape==images['candidate'].shape
-    print('Unaligned screenshot mean absolute pixel difference',np.mean(np.abs(images['original']-images['candidate']))/255)
+    a,b=images['original'],images['candidate']
+    mae=float(np.mean(np.abs(a-b))/255)
+    def red_mask(im):
+        r,g,b=im[:,:,0],im[:,:,1],im[:,:,2]
+        return (r>85)&(r>g*1.45)&(r>b*1.35)
+    ma,mb=red_mask(a),red_mask(b)
+    assert ma.sum()>300 and mb.sum()>300, 'Missing visible painted vehicle'
+    iou=float(np.logical_and(ma,mb).sum()/np.logical_or(ma,mb).sum())
+    print('Reset-view RGB MAE',mae,'paint mask IoU',iou,flush=True)
+    diff=np.clip(np.abs(a-b)*4,0,255).astype(np.uint8)
+    Image.fromarray(diff).save('performance-difference.png')
+    import json
+    Path('performance-report.json').write_text(json.dumps({'median_seconds':medians,'gzip_bytes':sizes,'reset_view_rgb_mae':mae,'paint_mask_iou':iou,'visual_review_required':True},indent=2))
+    assert medians['candidate']<medians['original'], 'Candidate failed to improve measured load time'
     browser.close()
 finally:
  asset.write_bytes(original)
