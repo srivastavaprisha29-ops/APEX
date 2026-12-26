@@ -188,3 +188,18 @@ python ml/train.py train --data data/*.json --out artifacts/pilot
 Create the output directory before freezing a manifest. Reordering files or samples preserves the manifest. Changes to any accepted recording or split assignment invalidate evaluation and optimization against an earlier checkpoint. Legacy checkpoints remain loadable by the inference service and require retraining for the new evaluation workflow.
 
 For a withdrawal, remove the participant's private exports and any retained copies according to the consent agreement. Regenerate a new manifest with `--exclude PARTICIPANT_ID` if source files contain mixed participants, pass the same exclusion to training, evaluation and optimization, and retire affected datasets and checkpoints from future use. Do not commit recordings, consent records or private manifests.
+
+## Fast-detail concept loading
+
+The desktop WebGL viewer prefers a generated, surface-decimated version of the licensed concept. The **Concept detail** selector switches to the original full-resolution model without changing the source car. Use `?detail=full` to open the full-resolution variant directly. The fast asset retains 16 named groups but loses some fine surface and wheel detail; it is not identical CAD. Software and compact viewers retain the lightweight proxy. Missing fast assets automatically fall back to full detail, then the proxy.
+
+Build the fast asset after downloading the original:
+
+```sh
+pip install -r scripts/requirements-performance.txt
+python scripts/prepare-performance-model.py
+python scripts/check-performance-model.py
+python scripts/package-performance-model.py
+````
+
+The 26 December corrected candidate experiment (three cold loads at simulated 20 Mbps, 40 ms latency) recorded 8.00 s vs 1.99 s median, 15.98 MB vs 2.38 MB gzip, 1,217,296 vs 173,798 triangles and 95.7% central paint-mask IoU. These are simulated browser measurements, not all-device guarantees or proof of complete surface equivalence. The release check compares pixels, asserts detail-switch and fallback behavior, and the Pages build publishes both resolutions with a manifest checksum.

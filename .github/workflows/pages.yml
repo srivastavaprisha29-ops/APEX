@@ -24,7 +24,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - run: pip install -r scripts/requirements-performance.txt
       - run: python scripts/download-model.py
+      - run: python scripts/prepare-performance-model.py
+      - run: python scripts/check-performance-model.py
+      - run: python scripts/package-performance-model.py
+      - run: rm dist/models/car-surface-preview.glb
       - run: node scripts/build-manifest.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
@@ -46,6 +51,7 @@ jobs:
       - name: Verify published modules
         env:
           SITE_URL: ${{ steps.deployment.outputs.page_url }}
+          REQUIRE_FAST_MODEL: '1'
         run: node scripts/check-production.mjs "$SITE_URL"
       - uses: actions/setup-python@v5
         with:
@@ -59,6 +65,7 @@ jobs:
       - run: pip install -r scripts/requirements-livery.txt
       - name: Verify production concept visibility
         env:
+          REQUIRE_FAST_MODEL: '1'
           APEX_SITE_URL: ${{ steps.deployment.outputs.page_url }}
         run: python tests/concept_visibility.py
       - uses: actions/upload-artifact@v4
