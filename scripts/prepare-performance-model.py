@@ -1,4 +1,4 @@
-"""Prepare licensed concept: retain full model as gzip; create a lightweight software-rendering LOD."""
+"""Generate a decimated, surface-preserving WebGL candidate with lighting normals."""
 from pathlib import Path
 import gzip, trimesh, json, numpy as np
 import os
@@ -50,6 +50,6 @@ for node in scene.graph.nodes_geometry:
     print(node,len(mesh.faces),len(reduced.faces),flush=True)
     out.add_geometry(reduced,node_name=node,geom_name=node,transform=transform)
 destination=Path(os.environ.get('APEX_LOD_OUTPUT',str(root/'dist/models/car-surface-preview.glb')))
-destination.write_bytes(out.export(file_type='glb'))
+destination.write_bytes(out.export(file_type='glb', include_normals=True))
 
 print('Preview triangles',sum(len(g.faces) for g in out.geometry.values()),flush=True)
