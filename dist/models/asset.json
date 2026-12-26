@@ -10,5 +10,7 @@
   "full_glb_sha256": "bff9c92fe22e1c80c855e24e95b09eca62f579640fe63be200aff83769d059d3",
   "assemblies": 16,
   "software_limit": "Convex-envelope silhouette proxy, not exact surfaces",
-  "verified_date": "2026-10-28"
+  "verified_date": "2026-10-28",
+  "fast_asset": "car-surface-preview.glb.gz",
+  "fast_limit": "Surface-decimated 16-assembly derivative with regenerated normals; loses fine geometry"
 }

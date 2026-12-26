@@ -26,3 +26,5 @@ Build 004 additionally applies a neutral engineering material palette, hover hig
 The Engineering Physics replay also uses top and side WebP projections of the lightweight Qvist geometry. The projections use custom shading and a blue-gray finish. The geometry remains under CC BY 4.0.
 
 The Engineering Physics projections wear an original APEX No. 29 livery with fictional sponsor decals and stylized tyre markings.
+
+The optional fast-detail derivative `car-surface-preview.glb.gz` preserves the 16 display assemblies but welds coincident vertices, removes redundant or degenerate triangles, simplifies original surfaces by quadric decimation and vertex clustering, and regenerates lighting normals. It is gzip packaged for faster loading. The CC BY 4.0 attribution and original source cited above remain applicable. Its fine details and surface shading differ from the original; use full detail for closer inspection.

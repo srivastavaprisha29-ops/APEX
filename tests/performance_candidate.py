@@ -1,4 +1,4 @@
-import gzip, time, statistics
+import time, statistics
 from pathlib import Path
 from functools import partial
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
@@ -8,9 +8,8 @@ from PIL import Image
 import numpy as np
 server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory='dist'))
 Thread(target=server.serve_forever,daemon=True).start()
-asset=Path('dist/models/car.glb.gz')
-original=asset.read_bytes()
-candidate=gzip.compress(Path('dist/models/car-surface-preview.glb').read_bytes(),mtime=0)
+assets={'original':Path('dist/models/car.glb.gz'),'candidate':Path('dist/models/car-surface-preview.glb.gz')}
+status={'original':'Full-detail licensed model loaded.','candidate':'Fast-detail licensed model loaded.'}
 try:
  with sync_playwright() as p:
     browser=p.chromium.launch(args=['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
@@ -18,8 +17,7 @@ try:
     sizes={}
     medians={}
     for mode in ('original','candidate'):
-        asset.write_bytes(original if mode=='original' else candidate)
-        sizes[mode]=asset.stat().st_size
+        sizes[mode]=assets[mode].stat().st_size
         times=[]
         for trial in range(3):
             page=browser.new_page(viewport={'width':1440,'height':1000})
@@ -27,9 +25,15 @@ try:
             session.send('Network.enable')
             session.send('Network.setCacheDisabled',{'cacheDisabled':True})
             session.send('Network.emulateNetworkConditions',{'offline':False,'latency':40,'downloadThroughput':2500000,'uploadThroughput':1250000})
+            requested=[]
+            page.on('request',lambda req:requested.append(req.url))
             start=time.monotonic()
-            page.goto(f'http://127.0.0.1:{server.server_port}/',wait_until='domcontentloaded')
-            expect(page.locator('#asset-status')).to_contain_text('Full-detail licensed model loaded.',timeout=90000)
+            detail='full' if mode=='original' else 'fast'
+            page.goto(f'http://127.0.0.1:{server.server_port}/?detail={detail}',wait_until='domcontentloaded')
+            expect(page.locator('#asset-status')).to_contain_text(status[mode],timeout=90000)
+            assert any(u.endswith('/'+assets[mode].name) for u in requested)
+            other='candidate' if mode=='original' else 'original'
+            assert not any(u.endswith('/'+assets[other].name) for u in requested), 'Unexpected model download'
             times.append(time.monotonic()-start)
             if trial==0:
                 page.locator('#reset').evaluate('(e)=>e.click()')
@@ -69,7 +73,22 @@ try:
     assert paint_mae<=gates['maximum_paint_mae'], f'Paint shading regression ({paint_mae:.3f})'
     assert mae<=gates['maximum_scene_mae'], f'Scene visual regression ({mae:.3f})'
     assert medians['candidate']<medians['original'], 'Candidate failed to improve measured load time'
+    # Real default route, explicit upgrade and return to fast detail.
+    page=browser.new_page(viewport={'width':1440,'height':1000})
+    base=f'http://127.0.0.1:{server.server_port}/'
+    page.goto(base,wait_until='domcontentloaded')
+    expect(page.locator('#asset-status')).to_contain_text(status['candidate'],timeout=90000)
+    page.locator('#model-detail').select_option('full')
+    expect(page.locator('#asset-status')).to_contain_text(status['original'],timeout=90000)
+    page.locator('#model-detail').select_option('fast')
+    expect(page.locator('#asset-status')).to_contain_text(status['candidate'],timeout=90000)
+    page.close()
+    # A missing candidate must automatically fall back to the original.
+    page=browser.new_page(viewport={'width':1440,'height':1000})
+    page.route('**/models/car-surface-preview.glb.gz',lambda r:r.fulfill(status=404,body='missing'))
+    page.goto(base,wait_until='domcontentloaded')
+    expect(page.locator('#asset-status')).to_contain_text(status['original'],timeout=90000)
+    page.close()
     browser.close()
 finally:
- asset.write_bytes(original)
  server.shutdown();server.server_close()

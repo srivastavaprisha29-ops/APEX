@@ -19,7 +19,9 @@ try:
         page.goto(base,wait_until='domcontentloaded')
         expect(page.locator('#asset-loading')).to_be_hidden(timeout=90000)
         expect(page.locator('#scene '+('svg' if name=='software' else 'canvas'))).to_be_visible()
-        if name=='webgl': expect(page.locator('#asset-status')).to_contain_text('Full-detail licensed model loaded.')
+        if name=='webgl':
+            expected='Fast-detail licensed model loaded.' if os.environ.get('REQUIRE_FAST_MODEL')=='1' else 'Full-detail licensed model loaded.'
+            expect(page.locator('#asset-status')).to_contain_text(expected,timeout=90000)
         page.mouse.move(0,0)
         page.wait_for_timeout(1000)
         page.locator('#scene').evaluate("(e)=>e.scrollIntoView({block:'center',behavior:'instant'})")
@@ -29,6 +31,11 @@ try:
         im=Image.open(BytesIO(png)).convert('RGB')
         red=sum(r>85 and r>g*1.45 and r>b*1.35 for r,g,b in im.getdata())
         assert red>max(300,im.width*im.height*.002), (name,red,im.size)
+        if name=='webgl' and os.environ.get('REQUIRE_FAST_MODEL')=='1':
+            page.locator('#model-detail').select_option('full')
+            expect(page.locator('#asset-status')).to_contain_text('Full-detail licensed model loaded.',timeout=90000)
+            page.locator('#model-detail').select_option('fast')
+            expect(page.locator('#asset-status')).to_contain_text('Fast-detail licensed model loaded.',timeout=90000)
         browser.close()
 finally:
  server.shutdown();server.server_close()
