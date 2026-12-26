@@ -46,6 +46,25 @@ for node in scene.graph.nodes_geometry:
         reduced=best
     if not len(reduced.faces) or not np.isfinite(reduced.vertices).all():
         raise ValueError(f'Invalid reduced mesh: {node}')
+    # Decimation/welding can make incident normals cancel on thin overlapping
+    # surfaces. Restore a valid direction from the largest incident face for
+    # affected vertices rather than exporting a zero vector to the shader.
+    normals=np.asarray(reduced.vertex_normals).copy()
+    bad=~np.isfinite(normals).all(axis=1) | (np.linalg.norm(normals,axis=1)<.5)
+    if bad.any():
+        triangles=np.asarray(reduced.vertices)[reduced.faces]
+        cross=np.cross(triangles[:,1]-triangles[:,0],triangles[:,2]-triangles[:,0])
+        lengths=np.linalg.norm(cross,axis=1)
+        order=np.argsort(lengths,kind='stable')
+        best=np.full(len(reduced.vertices),-1,dtype=np.int64)
+        np.maximum.at(best,reduced.faces[order].reshape(-1),np.repeat(np.arange(len(order)),3))
+        assert (best[bad]>=0).all(), f'Unreferenced vertex in {node}'
+        incident=order[best[bad]]
+        assert (lengths[incident]>0).all(), f'Degenerate incident faces in {node}'
+        normals[bad]=cross[incident]/lengths[incident,None]
+    normals/=np.linalg.norm(normals,axis=1)[:,None]
+    assert np.isfinite(normals).all(), f'Invalid normals in {node}'
+    reduced.vertex_normals=normals
     reduced.visual=trimesh.visual.ColorVisuals(reduced,vertex_colors=[195,38,30,255] if any(x in node.lower() for x in ['body','chassis','nose','wing','sidepod','cover']) else [43,50,57,255])
     print(node,len(mesh.faces),len(reduced.faces),flush=True)
     out.add_geometry(reduced,node_name=node,geom_name=node,transform=transform)

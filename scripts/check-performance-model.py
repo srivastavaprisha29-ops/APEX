@@ -10,6 +10,9 @@ raw=candidate_path.read_bytes()
 json_size,json_type=struct.unpack_from('<II',raw,12)
 assert json_type==0x4E4F534A, 'Invalid GLB JSON chunk'
 doc=json.loads(raw[20:20+json_size])
+bin_size,bin_type=struct.unpack_from('<II',raw,20+json_size)
+assert bin_type==0x004E4942, 'Invalid GLB BIN chunk'
+bin_start=28+json_size
 for mesh in doc['meshes']:
     for prim in mesh['primitives']:
         attrs=prim['attributes']
@@ -18,6 +21,14 @@ for mesh in doc['meshes']:
         position=doc['accessors'][attrs['POSITION']]
         assert normal['type']=='VEC3' and normal['count']==position['count']
         assert normal['componentType']==5126
+        view=doc['bufferViews'][normal['bufferView']]
+        assert view['buffer']==0
+        offset=bin_start+view.get('byteOffset',0)+normal.get('byteOffset',0)
+        stride=view.get('byteStride',12)
+        assert offset+(normal['count']-1)*stride+12<=bin_start+bin_size
+        values=np.ndarray((normal['count'],3),dtype='<f4',buffer=raw,offset=offset,strides=(stride,4))
+        assert np.isfinite(values).all(),mesh.get('name')
+        assert np.allclose(np.linalg.norm(values,axis=1),1,atol=1e-4),mesh.get('name')
 b=trimesh.load(candidate_path,force='scene')
 assert set(a.graph.nodes_geometry)==set(b.graph.nodes_geometry)
 for n in a.graph.nodes_geometry:
@@ -25,8 +36,6 @@ for n in a.graph.nodes_geometry:
     assert np.allclose(ta,tb,atol=1e-5),n
     x=a.geometry[ga];y=b.geometry[gb]
     assert len(y.faces)>0 and np.isfinite(y.vertices).all(),n
-    assert np.isfinite(y.vertex_normals).all(),n
-    assert (np.linalg.norm(y.vertex_normals,axis=1)>.5).mean()>=.999,n
     assert np.max(np.abs(x.bounds-y.bounds)) <= .03*max(np.ptp(x.vertices,axis=0)),n
 faces=sum(len(g.faces) for g in b.geometry.values())
 assert faces<=185000,faces
