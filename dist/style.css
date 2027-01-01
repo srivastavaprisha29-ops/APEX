@@ -302,3 +302,7 @@ select,input[type=file] { max-width:100%; }
 #spatial-tools{position:absolute;z-index:7;left:50%;top:100px;transform:translateX(-50%);gap:6px}#spatial-tools:not([hidden]){display:flex}#spatial-tools button{background:#10202de8;border:1px solid #527c8a;color:#d5f5f7;padding:8px;font-size:10px;white-space:nowrap}
 .camera-active #gesture-state{background:#10202de8;color:#7be0e9;border-left:2px solid #7be0e9}
 @media(max-width:650px){#spatial-tools{top:125px}#spatial-panel{bottom:72px}}
+
+/* Hand tracking feedback stays readable in both studio and camera modes. */
+#tracking-status{color:#cfe997;font-variant-numeric:tabular-nums;margin:4px 0 10px;min-height:1.2em}
+#stage-hands{z-index:5} /* above rendered scene, below spatial controls */

@@ -14,9 +14,10 @@ import {partFromHit,tooltipPosition} from './inspection.js';
 import {cars} from './cars.js';
 import {Manipulator} from './gestures.js';
 import {DualHands} from './dual-hands.mjs';
-import {handHUD,paintHUD} from './hand-hud.mjs';
+import {handHUD,paintHUD,paintSkeleton} from './hand-hud.mjs';
+import {HandRoles,observations,recordingSlots,cameraFit} from './hand-tracking.mjs';
 let hudState=null;
-const dualHands=new DualHands();
+const dualHands=new DualHands(),handRoles=new HandRoles();
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
@@ -90,81 +91,143 @@ function renderTechnical(id){const root=$('#technical-notes'),data=technicalPart
 function styleMaterial(mat,id,active){if(!mat.userData.studyOriginal)mat.userData.studyOriginal={color:mat.color.getHex(),emissive:mat.emissive?.getHex()||0,metalness:mat.metalness,roughness:mat.roughness};const original=mat.userData.studyOriginal;const rubber=/wheel|tyre|wheels/.test(id),structural=/suspension|halo|exhaust/.test(id),shell=/chassis|sidepod|cover|body/.test(id);const colour=rubber?0x232c33:structural?0xb4c3cb:shell?0x879ba5:0x526775;mat.color.setHex(finish==='material'?original.color:colour);if(mat.emissive)mat.emissive.setHex(active?0x185361:(finish==='material'?(bundled?mat.color.getHex():original.emissive):0x000000));if(mat.metalness!==undefined){mat.metalness=finish==='material'?original.metalness:(rubber?0:structural?.65:.25);mat.roughness=finish==='material'?original.roughness:(rubber?.94:.6)}}
 function renderComponents(){ $('#components').replaceChildren();for(const [id,s]of Object.entries(systems)){const b=document.createElement('button');b.dataset.id=id;b.textContent=s[0];b.insertAdjacentHTML('beforeend','<span>↗</span>');b.onclick=()=>choose(id);b.onpointerenter=()=>{hovered=id;showInspector(id)};b.onpointerleave=clearHover;b.onfocus=()=>showInspector(id);$('#components').append(b)}buildLabels();}renderComponents();
 try{init()}catch(e){$('#scene-error').hidden=false;reportFailure('viewer','initialize',e);$('#scene-error').textContent='3D could not start. Reload the page to retry.'}
-function setExplode(v){if(customAsset&&Object.values(groups).filter(g=>g.children.length).length<2){$('#asset-status').textContent='This asset has no separable named systems. Exploded internals are unavailable.';v=0}explode=THREE.MathUtils.clamp(+v,0,1);v=explode;$('#explode').value=v;$('#amount').textContent=Math.round(v*100)+'%';$('#assembled').classList.toggle('selected',+v===0);$('#exploded').classList.toggle('selected',+v>0)}$('#explode').oninput=e=>setExplode(e.target.value);$('#assembled').onclick=()=>setExplode(0);$('#exploded').onclick=()=>setExplode(1);$('#reset').onclick=()=>{endTour();isolated=false;$('#isolate-part').classList.remove('selected');setExplode(0);selected=null;choose(null);car.rotation.set(0,0,0);car.position.set(0,0,0);car.scale.setScalar(cameraActive?.8:1.2);manipulator.reset();resetDual();camera.position.set(-9,6,10);controls.target.set(0,.6,0);auto=false;$('#auto').textContent='↻ Auto orbit'};$('#auto').onclick=()=>{$('#auto').textContent=(auto=!auto)?'Ⅱ Pause orbit':'↻ Auto orbit'};all('.swatch').forEach(b=>b.onclick=()=>{if(replica)return;finish='material';$('#finish').value='material';paint.forEach(m=>{m.color.set(b.dataset.color);if(m.userData.studyOriginal)m.userData.studyOriginal.color=m.color.getHex()});all('.swatch').forEach(a=>a.classList.toggle('selected',a===b))});all('[data-tab]').forEach(b=>b.onclick=()=>{if(['track','engineering','physics-lap','race-engineering','atlas'].includes(b.dataset.tab)&&enabled)stop();$('.experience-heading h1').textContent=b.dataset.tab==='track'?'Compare cars. Explore circuits.':b.dataset.tab==='engineering'?'From component to equation.':b.dataset.tab==='physics-lap'?'Follow the physics of a lap.':b.dataset.tab==='race-engineering'?'Read the timing data.':'Inspect the engineering.';all('.tab').forEach(t=>t.hidden=t.id!==b.dataset.tab);all('[data-tab]').forEach(a=>a.classList.toggle('active',a===b))});
-let cameraAttempt=0,landmarker,stream,enabled=false,busy=false,lastTime=-1,lastPinch=null,lastSpread=null,frameCounter=0,recording=null,records=[],windowFrames=[],service=null,serviceBusy=false,prediction=null,predictionAt=0,lastSelect=0;
+function setExplode(v){if(customAsset&&Object.values(groups).filter(g=>g.children.length).length<2){$('#asset-status').textContent='This asset has no separable named systems. Exploded internals are unavailable.';v=0}explode=THREE.MathUtils.clamp(+v,0,1);v=explode;$('#explode').value=v;$('#amount').textContent=Math.round(v*100)+'%';$('#assembled').classList.toggle('selected',+v===0);$('#exploded').classList.toggle('selected',+v>0)}$('#explode').oninput=e=>setExplode(e.target.value);$('#assembled').onclick=()=>setExplode(0);$('#exploded').onclick=()=>setExplode(1);$('#reset').onclick=()=>{endTour();isolated=false;$('#isolate-part').classList.remove('selected');setExplode(0);selected=null;choose(null);car.rotation.set(0,0,0);car.position.set(0,0,0);car.scale.setScalar(cameraActive?.8:1.2);manipulator.reset();resetDual();camera.position.set(-9,6,10);controls.target.set(0,.6,0);auto=false;$('#auto').textContent='↻ Auto orbit'};$('#auto').onclick=()=>{$('#auto').textContent=(auto=!auto)?'Ⅱ Pause orbit':'↻ Auto orbit'};all('.swatch').forEach(b=>b.onclick=()=>{if(replica)return;finish='material';$('#finish').value='material';paint.forEach(m=>{m.color.set(b.dataset.color);if(m.userData.studyOriginal)m.userData.studyOriginal.color=m.color.getHex()});all('.swatch').forEach(a=>a.classList.toggle('selected',a===b))});all('[data-tab]').forEach(b=>b.onclick=()=>{if(['track','engineering','physics-lap','race-engineering','atlas'].includes(b.dataset.tab)&&(enabled||cameraPending))stop();$('.experience-heading h1').textContent=b.dataset.tab==='track'?'Compare cars. Explore circuits.':b.dataset.tab==='engineering'?'From component to equation.':b.dataset.tab==='physics-lap'?'Follow the physics of a lap.':b.dataset.tab==='race-engineering'?'Read the timing data.':'Inspect the engineering.';all('.tab').forEach(t=>t.hidden=t.id!==b.dataset.tab);all('[data-tab]').forEach(a=>a.classList.toggle('active',a===b))});
+let cameraAttempt=0,landmarker,landmarkerPromise,stream,enabled=false,cameraPending=false,busy=false,trackFrame=0,lastTime=-1,lastProcessed=-Infinity,lastSample=-Infinity,lastFrameAt=-Infinity,stalled=false,trackingErrors=0,lastPinch=null,lastSpread=null,recording=null,records=[],windowFrames=[],service=null,serviceBusy=false,prediction=null,predictionAt=0,lastSelect=0;
+const trackingStatus=$('#tracking-status');
+function resetTracking(){handRoles.reset();manipulator.reset();resetDual();lastPinch=lastSpread=null;windowFrames=[];prediction=null;}
+function clearTracking(message){resetTracking();draw([],[]);trackingStatus.textContent=message;$('#gesture-state').textContent='Hands released / waiting';}
+function abortCapture(message){if(recording){recording=null;$('#record-status').textContent=message;}}
 function norm(hands){const out=[];for(let i=0;i<2;i++){const h=hands[i];if(!h){out.push(...Array(63).fill(0));continue}const w=h[0],scale=Math.max(Math.hypot(h[9].x-w.x,h[9].y-w.y,h[9].z-w.z),1e-4);out.push(w.x,w.y,w.z);for(const p of h.slice(1))out.push((p.x-w.x)/scale,(p.y-w.y)/scale,(p.z-w.z)/scale)}return out}
-function stop(message='Camera stopped. Mouse and touch controls are available.'){cameraAttempt++;enabled=false;stream?.getTracks().forEach(t=>t.stop());stream=null;$('#video').srcObject=null;$('#stage-video').srcObject=null;setCameraScene(false);$('#camera').textContent='Enable camera ↗';$('#camera-placeholder').hidden=false;$('#hands').getContext('2d').clearRect(0,0,640,360);lastPinch=lastSpread=null;lastTime=-1;manipulator.reset();windowFrames=[];prediction=null;if(recording){recording=null;$('#record-status').textContent='Recording cancelled: camera stopped.'}$('#camera-status').textContent=message;$('#mode').textContent=software?'SOFTWARE 3D · POINTER CONTROL':'POINTER CONTROL'}
-$('#camera').onclick = async () => {
-  if (enabled) { stop(); return; }
-  const button = $('#camera');
-  const status = $('#camera-status');
-  const attempt = ++cameraAttempt;
-  button.disabled = true;
-  status.textContent = 'Waiting for camera permission…';
-  try {
-    if (!navigator.mediaDevices?.getUserMedia) throw Error('Camera access requires HTTPS and a supported browser.');
-    const cameraStream = await navigator.mediaDevices.getUserMedia({video:{width:640,height:360},audio:false});
-    if (attempt !== cameraAttempt) {
-      cameraStream.getTracks().forEach(track => track.stop());
-      return;
-    }
-    stream = cameraStream;
-    stream.getVideoTracks()[0]?.addEventListener('ended', () => {
-      if (attempt === cameraAttempt) stop('Camera disconnected. Reconnect it or continue with mouse and touch.');
-    });
-    status.textContent = 'Loading hand tracking…';
-    if (!landmarker) {
-      const {HandLandmarker, FilesetResolver} = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/vision_bundle.mjs');
-      const files = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/wasm');
-      landmarker = await HandLandmarker.createFromOptions(files,{
-        baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'},
-        runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.6,minTrackingConfidence:.6
-      });
-    }
-    if (attempt !== cameraAttempt) return;
-    for (const video of [$('#video'), $('#stage-video')]) {
-      video.srcObject = stream;
-      await video.play();
-      if (attempt !== cameraAttempt) return;
-    }
-    enabled = true;
-    setCameraScene(true);
-    $('#camera-placeholder').hidden = true;
-    button.textContent = 'Stop camera ■';
-    status.textContent = 'Dual controls: navigation hand moves the car; inspection hand points and pinches to select. Other modes remain available.';
-    $('#mode').textContent = 'HAND CONTROL';
-    requestAnimationFrame(track);
-  } catch (error) {
-    if (attempt !== cameraAttempt) return;
-    const messages = {
-      NotAllowedError:'Camera permission was denied. Allow camera access in your browser to retry.',
-      NotFoundError:'No camera was found. Connect a camera to retry.',
-      NotReadableError:'The camera is unavailable. Close other apps using it and retry.'
-    };
-    stop((messages[error.name] || 'Camera or hand tracking could not start.') + ' You can still explore with mouse or touch.');
-  } finally {
-    button.disabled = false;
+function stop(message='Camera stopped. Mouse and touch controls are available.'){
+ cameraAttempt++;enabled=false;cameraPending=false;cancelAnimationFrame(trackFrame);trackFrame=0;
+ stream?.getTracks().forEach(t=>t.stop());stream=null;
+ $('#video').srcObject=null;$('#stage-video').srcObject=null;setCameraScene(false);
+ $('#camera').textContent='Enable camera ↗';$('#camera').disabled=false;$('#camera-placeholder').hidden=false;
+ resetTracking();draw([],[]);lastTime=-1;lastProcessed=lastSample=lastFrameAt=-Infinity;stalled=false;trackingErrors=0;
+ abortCapture('Recording cancelled: camera stopped.');trackingStatus.textContent='Camera off';
+ $('#camera-status').textContent=message;$('#mode').textContent=software?'SOFTWARE 3D · POINTER CONTROL':'POINTER CONTROL';
+}
+async function getLandmarker(){
+ if(landmarker)return landmarker;
+ if(!landmarkerPromise)landmarkerPromise=(async()=>{
+  const {HandLandmarker,FilesetResolver}=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/vision_bundle.mjs');
+  const files=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/wasm');
+  return HandLandmarker.createFromOptions(files,{
+   baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'},
+   runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.5,minHandPresenceConfidence:.5,minTrackingConfidence:.5
+  });
+ })().then(value=>landmarker=value).catch(error=>{landmarkerPromise=null;throw error});
+ return landmarkerPromise;
+}
+$('#camera').onclick=async()=>{
+ if(enabled||cameraPending){stop();return}
+ const button=$('#camera'),status=$('#camera-status'),attempt=++cameraAttempt;
+ cameraPending=true;button.textContent='Cancel camera setup';status.textContent='Waiting for camera permission…';
+ try{
+  if(!navigator.mediaDevices?.getUserMedia)throw Error('Camera access requires HTTPS and a supported browser.');
+  const cameraStream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:360},frameRate:{ideal:30}},audio:false});
+  if(attempt!==cameraAttempt){cameraStream.getTracks().forEach(track=>track.stop());return}
+  stream=cameraStream;
+  stream.getVideoTracks()[0]?.addEventListener('ended',()=>{if(attempt===cameraAttempt)stop('Camera disconnected. Reconnect it or continue with mouse and touch.')});
+  status.textContent='Loading hand tracking…';
+  await getLandmarker();
+  if(attempt!==cameraAttempt)return;
+  for(const video of [$('#video'),$('#stage-video')]){
+   video.srcObject=stream;await video.play();if(attempt!==cameraAttempt)return;
   }
+  cameraPending=false;enabled=true;lastTime=-1;lastProcessed=lastSample=-Infinity;lastFrameAt=performance.now();stalled=false;trackingErrors=0;
+  resetTracking();setCameraScene(true);
+  $('#camera-placeholder').hidden=true;button.textContent='Stop camera ■';
+  status.textContent='Camera ready. Show your navigation hand or choose a two-hand operation.';
+  trackingStatus.textContent='Waiting for hands';
+  $('#mode').textContent='HAND CONTROL';
+  trackFrame=requestAnimationFrame(now=>track(now,attempt));
+ }catch(error){
+  if(attempt!==cameraAttempt)return;
+  const messages={NotAllowedError:'Camera permission was denied. Allow camera access in your browser to retry.',NotFoundError:'No camera was found. Connect a camera to retry.',NotReadableError:'The camera is unavailable. Close other apps using it and retry.'};
+  stop((messages[error.name]||'Camera or hand tracking could not start.')+' You can still explore with mouse or touch.');
+ }
 };
-function track(now){if(!enabled)return;requestAnimationFrame(track);if(busy||$('#video').currentTime===lastTime||now-(track.last||0)<60)return;busy=true;track.last=now;lastTime=$('#video').currentTime;try{const result=landmarker.detectForVideo($('#video'),now);const sorted=result.landmarks.map((points,i)=>({points,side:result.handedness[i]?.[0]?.categoryName||''})).sort((a,b)=>a.side.localeCompare(b.side));const hands=sorted.map(x=>x.points);const slots=[null,null];result.landmarks.forEach((h,i)=>{const side=result.handedness[i]?.[0]?.categoryName;slots[side==='Left'?0:1]=h});const frame=norm(slots);windowFrames.push(frame);if(windowFrames.length>32)windowFrames.shift();if(recording){recording.frames.push(frame);
-  recording.frame_ms.push(Math.round(now - (recording.startedAt ??= now)));
-  recording.hand_masks.push(slots.map(Boolean));$('#record-status').textContent=`Recording ${recording.frames.length}/32 frames…`;if(recording.frames.length===32){const {startedAt, ...sample} = recording;
-  records.push(sample);recording=null;$('#record-status').textContent=`${records.length} sequences recorded. Export before closing.`}}if(service&&windowFrames.length===32&&!serviceBusy&&now-(track.sent||0)>180){track.sent=now;infer()}if($('#manipulation').value==='dual'){applyDual(hands,sorted.map(h=>h.side));}else if($('#manipulation').value==='natural'){applyNatural(hands,sorted.map(h=>h.side));}else{const gate=!service?null:prediction&&now-predictionAt<700&&prediction.confidence>=.8?prediction.label:'idle';if(hands.length===2&&(!service||gate==='zoom')){lastPinch=null;const spread=Math.hypot(hands[0][0].x-hands[1][0].x,hands[0][0].y-hands[1][0].y);if(lastSpread!==null){const offset=camera.position.clone().sub(controls.target);offset.multiplyScalar(THREE.MathUtils.clamp(1-(spread-lastSpread)*2,.9,1.1));offset.clampLength(4,17);camera.position.copy(controls.target).add(offset)}lastSpread=spread}else{lastSpread=null;const h=hands[0];if(h){const size=Math.hypot(h[9].x-h[0].x,h[9].y-h[0].y);const pinch=Math.hypot(h[4].x-h[8].x,h[4].y-h[8].y)<size*.35;if(pinch&&(!service||gate==='rotate')){if(lastPinch)car.rotation.y+=(h[8].x-lastPinch.x)*5;lastPinch=h[8]}else lastPinch=null;if(service&&gate==='select'&&now-lastSelect>1500){const rect=renderer.domElement.getBoundingClientRect();pick(rect.left+(1-h[8].x)*rect.width,rect.top+h[8].y*rect.height);lastSelect=now}}else lastPinch=null}}draw(hands,sorted.map(h=>h.side));}catch(e){stop('Hand tracking stopped. Retry the camera or continue with mouse and touch.')}finally{busy=false}}
-function draw(hands,sides){const c=$('#hands');c.width=640;c.height=360;const ctx=c.getContext('2d');ctx.clearRect(0,0,640,360);const edges=[[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[0,17]];for(const h of hands){ctx.strokeStyle='#dcec6b';ctx.lineWidth=2;for(const chain of edges){ctx.beginPath();chain.forEach((v,i)=>ctx[i?'lineTo':'moveTo'](h[v].x*640,h[v].y*360));ctx.stroke()}for(const p of h){ctx.beginPath();ctx.arc(p.x*640,p.y*360,3,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill()}}drawStage(hands,sides)}
+function track(now,attempt){
+ if(!enabled||attempt!==cameraAttempt)return;
+ trackFrame=requestAnimationFrame(t=>track(t,attempt));
+ const video=$('#video');
+ if(document.hidden||video.readyState<2||video.currentTime===lastTime){
+  if(!stalled&&now-lastFrameAt>250){stalled=true;clearTracking('Video paused · waiting for a new frame');abortCapture('Recording cancelled: video frame gap. Retry capture.');}
+  return;
+ }
+ if(busy||now-lastProcessed<33)return;
+ if(now-lastFrameAt>250||stalled){resetTracking();abortCapture('Recording cancelled: video frame gap. Retry capture.');}
+ stalled=false;lastFrameAt=lastProcessed=now;lastTime=video.currentTime;busy=true;
+ try{
+  const items=observations(landmarker.detectForVideo(video,now));
+  const roles=handRoles.update(items,now),hands=items.map(x=>x.points),recognized=roles.filter(Boolean).length;
+  const message=hands.length===0?'No hands detected':recognized!==hands.length?'Hand detected · role uncertain':recognized===2?'2 hands tracked':'1 hand tracked · '+roles.find(Boolean);
+  if(trackingStatus.textContent!==message)trackingStatus.textContent=message;
+  // Keep training and inference at their existing ~15 Hz sample rate. The
+  // interactive control and graphics update at up to 30 Hz on fresh frames.
+  if(now-lastSample>=60){
+   lastSample=now;const slots=recordingSlots(items),frame=norm(slots);windowFrames.push(frame);if(windowFrames.length>32)windowFrames.shift();
+   if(recording){
+    const elapsed=Math.round(now-(recording.startedAt??=now)),previous=recording.frame_ms.at(-1);
+    if(previous!==undefined&&elapsed-previous>250){abortCapture('Recording cancelled: sample gap. Retry capture.');}
+    else{recording.frames.push(frame);recording.frame_ms.push(elapsed);recording.hand_masks.push(slots.map(Boolean));$('#record-status').textContent=`Recording ${recording.frames.length}/32 frames…`;
+     if(recording.frames.length===32){const {startedAt,...sample}=recording;records.push(sample);recording=null;$('#record-status').textContent=`${records.length} sequences recorded. Export before closing.`}}
+   }
+  }
+  if(service&&windowFrames.length===32&&!serviceBusy&&now-(track.sent||0)>180){track.sent=now;infer()}
+  if($('#manipulation').value==='dual')applyDual(hands,roles);
+  else if($('#manipulation').value==='natural'){const known=items.map((x,i)=>({points:x.points,side:roles[i]})).filter(x=>x.side).sort((a,b)=>a.side.localeCompare(b.side));applyNatural(known.map(x=>x.points),known.map(x=>x.side));}
+  else{
+   const known=items.map((x,i)=>({points:x.points,side:roles[i]})).filter(x=>x.side).sort((a,b)=>a.side.localeCompare(b.side)),tracked=known.map(x=>x.points);
+   const gate=!service?null:prediction&&now-predictionAt<700&&prediction.confidence>=.8?prediction.label:'idle';
+   if(tracked.length===2&&(!service||gate==='zoom')){
+    lastPinch=null;const spread=Math.hypot(tracked[0][0].x-tracked[1][0].x,tracked[0][0].y-tracked[1][0].y);
+    if(lastSpread!==null){const offset=camera.position.clone().sub(controls.target);offset.multiplyScalar(THREE.MathUtils.clamp(1-(spread-lastSpread)*2,.9,1.1));offset.clampLength(4,17);camera.position.copy(controls.target).add(offset)}lastSpread=spread
+   }else{
+    lastSpread=null;const h=tracked[0];if(h){const size=Math.hypot(h[9].x-h[0].x,h[9].y-h[0].y),pinch=Math.hypot(h[4].x-h[8].x,h[4].y-h[8].y)<size*.35;
+     if(pinch&&(!service||gate==='rotate')){if(lastPinch)car.rotation.y+=(h[8].x-lastPinch.x)*5;lastPinch=h[8]}else lastPinch=null;
+     if(service&&gate==='select'&&now-lastSelect>1500){const rect=renderer.domElement.getBoundingClientRect();pick(rect.left+(1-h[8].x)*rect.width,rect.top+h[8].y*rect.height);lastSelect=now}
+    }else lastPinch=null;
+   }
+  }
+  draw(hands,roles);trackingErrors=0;
+ }catch(error){
+  clearTracking('Tracking interrupted · retrying');abortCapture('Recording cancelled: tracking interrupted.');
+  if(++trackingErrors>=3)stop('Hand tracking stopped. Retry the camera or continue with mouse and touch.');
+ }finally{busy=false}
+}
+function draw(hands,sides){
+ const canvas=$('#hands'),video=$('#video'),w=video.videoWidth||640,h=video.videoHeight||360;
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+ const ctx=canvas.getContext('2d');ctx.clearRect(0,0,w,h);
+ if(enabled&&$('#overlay-hands').checked)for(const hand of hands)paintSkeleton(ctx,hand,p=>({x:p.x*w,y:p.y*h}),{width:2});
+ drawStage(hands,sides);
+}
 $('#record').onclick=()=>{if(!enabled){$('#record-status').textContent='Enable the camera in Explore first.';return}if(recording)return;const participant=$('#participant').value.trim(),session=$('#session').value.trim();if(!participant||!session){$('#record-status').textContent='Enter participant and session IDs.';return}recording={participant,session,label:$('#label').value,frames:[],frame_ms:[],hand_masks:[],timestamp:new Date().toISOString(),
   capture:{version:2,width:$('#video').videoWidth,height:$('#video').videoHeight,
     device:$('#capture-device').value,lighting:$('#capture-lighting').value}};$('#record-status').textContent='Recording…'};$('#clear').onclick=()=>{records=[];recording=null;$('#record-status').textContent='Recordings cleared.'};$('#download').onclick=()=>{if(!records.length){$('#record-status').textContent='Record at least one sequence first.';return}const blob=new Blob([JSON.stringify({schema_version:2,features:126,sequence_length:32,normalization:'fixed Left/Right slots; wrist xyz absolute; remaining landmarks wrist-relative / wrist-to-middle-mcp distance; missing hand zero',records})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='apex-gestures.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 $('#connect').onclick=async()=>{if(service){service=null;prediction=null;$('#connect').textContent='Connect trained model';$('#model-status').textContent='Disconnected · rule controls active';return}try{const url=$('#endpoint').value.replace(/\/$/,'');const res=await fetch(url+'/health',{signal:AbortSignal.timeout(5000)});if(!res.ok)throw Error('Service returned '+res.status);const info=await res.json();if(!info.model_loaded)throw Error('Service has no model loaded');service=url;$('#manipulation').value='trained';manipulator.reset();$('#connect').textContent='Disconnect model';$('#model-status').textContent=`Connected · ${info.architecture} · landmark sequences sent to this endpoint`;}catch(e){$('#model-status').textContent='Connection failed: '+e.message+' Browser security may block local HTTP from a hosted page; run the viewer locally or use HTTPS.'}};
-async function infer(){serviceBusy=true;try{const res=await fetch(service+'/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({frames:windowFrames.map(f=>[...f])}),signal:AbortSignal.timeout(2000)});if(!res.ok)throw Error('Inference '+res.status);prediction=await res.json();predictionAt=performance.now();$('#model-status').textContent=`${prediction.label} · ${(prediction.confidence*100).toFixed(1)}% confidence`;}catch(e){prediction=null;$('#model-status').textContent='Model unavailable; gestures paused. '+e.message}finally{serviceBusy=false}}
+async function infer(){serviceBusy=true;const attempt=cameraAttempt,endpoint=service;try{const res=await fetch(endpoint+'/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({frames:windowFrames.map(f=>[...f])}),signal:AbortSignal.timeout(2000)});if(!res.ok)throw Error('Inference '+res.status);const next=await res.json();if(attempt!==cameraAttempt||service!==endpoint||!enabled)return;prediction=next;predictionAt=performance.now();$('#model-status').textContent=`${prediction.label} · ${(prediction.confidence*100).toFixed(1)}% confidence`;}catch(e){if(attempt===cameraAttempt&&service===endpoint&&enabled){prediction=null;$('#model-status').textContent='Model unavailable; gestures paused. '+e.message}}finally{serviceBusy=false}}
 window.addEventListener('pagehide', () => stop());
 
 function resetDual(){hudState=null;dualHands.reset();resetInspection();}
-function applyDual(hands,sides){const {action,cursor,select}=hudState=dualHands.update(hands,sides,$('#navigation-hand').value,Number($('#gesture-sensitivity').value),$('#spatial-operation').value);applyMotion(action);const marker=$('#hand-cursor');if(!cursor){if(!marker.hidden)resetInspection();return;}const r=renderer.domElement.getBoundingClientRect(),v=$('#viewport').getBoundingClientRect(),vw=$('#video').videoWidth||640,vh=$('#video').videoHeight||360,fit=Math.min(v.width/vw,v.height/vh);const x=v.left+(v.width-vw*fit)/2+cursor.x*vw*fit,y=v.top+(v.height-vh*fit)/2+cursor.y*vh*fit;if(x<r.left||x>r.right||y<r.top||y>r.bottom){resetInspection();return;}marker.hidden=false;marker.style.left=(x-v.left)+'px';marker.style.top=(y-v.top)+'px';hoverPointer={x,y,dirty:true};if(select)pick(x,y);else inspectHover(x,y);}
+function applyDual(hands,sides){const {action,cursor,select,waiting}=hudState=dualHands.update(hands,sides,$('#navigation-hand').value,Number($('#gesture-sensitivity').value),$('#spatial-operation').value);applyMotion(action);if(waiting)$('#gesture-state').textContent=waiting==='zoom'?'Show two open palms to zoom':'Pinch both hands to open / close assembly';const marker=$('#hand-cursor');if(!cursor){if(!marker.hidden)resetInspection();return;}const r=renderer.domElement.getBoundingClientRect(),v=$('#viewport').getBoundingClientRect(),vw=$('#video').videoWidth||640,vh=$('#video').videoHeight||360,fit=cameraFit(v.width,v.height,vw,vh);const x=v.left+fit.x+cursor.x*fit.w,y=v.top+fit.y+cursor.y*fit.h;if(x<r.left||x>r.right||y<r.top||y>r.bottom){resetInspection();return;}marker.hidden=false;marker.style.left=(x-v.left)+'px';marker.style.top=(y-v.top)+'px';hoverPointer={x,y,dirty:true};if(select)pick(x,y);else if(performance.now()-hoverTick>70){hoverTick=performance.now();inspectHover(x,y);hoverPointer.dirty=false;}}
 function resetInspection(){$('#spatial-reticle').hidden=true;$('#spatial-target').textContent='NO TARGET';$('#spatial-detail').textContent='Point at a component to inspect';$('#hand-cursor').hidden=true;hoverPointer=null;clearHover();}
-function setCameraScene(active){$('#spatial-tools').hidden=!active;$('#spatial-panel').hidden=!active;$('#spatial-reticle').hidden=true;$('#viewport').classList.toggle('spatial-studio',active&&$('#spatial-background').getAttribute('aria-pressed')==='true');resetDual();cameraActive=active;$('#viewport').classList.toggle('camera-active',active);$('#stage-video').hidden=!active;$('#stage-hands').hidden=!active;ground.visible=!active;gridLines.visible=!active;car.scale.setScalar(active?.8:1.2);car.position.set(0,0,0);manipulator.reset();controls.enablePan=!active;$('#stage-caption').textContent=active?'CAMERA OVERLAY · '+(bundled?'QVIST CONCEPT':'EDUCATIONAL MODEL'):(bundled?'QVIST CONCEPT · CC BY 4.0':'EDUCATIONAL MODEL');$('#gesture-state').textContent=active?'Show your hands · pinch to grab':'Enable camera to bring the car into your view';if(software)renderer.domElement.style.backgroundColor='transparent';}
+function setCameraScene(active){$('#spatial-tools').hidden=!active;$('#spatial-panel').hidden=!active;$('#spatial-reticle').hidden=true;$('#viewport').classList.toggle('spatial-studio',active&&$('#spatial-background').getAttribute('aria-pressed')==='true');resetDual();cameraActive=active;$('#viewport').classList.toggle('camera-active',active);$('#stage-video').hidden=!active;$('#stage-hands').hidden=!active;ground.visible=!active;gridLines.visible=!active;car.scale.setScalar(active?.8:1.2);car.position.set(0,0,0);manipulator.reset();controls.enablePan=!active;$('#stage-caption').textContent=active?'CAMERA OVERLAY · '+(bundled?'QVIST CONCEPT':'EDUCATIONAL MODEL'):(bundled?(conceptTier==='fast'?'FAST DETAIL · QVIST 2026 CONCEPT · CC BY 4.0':conceptTier==='proxy'?'LIGHTWEIGHT MODEL · QVIST 2026 CONCEPT':'QVIST 2026 CONCEPT · CC BY 4.0'):'EDUCATIONAL MODEL');$('#gesture-state').textContent=active?'Show your hands · pinch to grab':'Enable camera to bring the car into your view';if(software)renderer.domElement.style.backgroundColor='transparent';}
 function applyNatural(hands,sides){applyMotion(manipulator.update(hands,sides));}
-function applyMotion(action){const names={idle:'Hands released / waiting',grab:'GRABBED · move your pinched hand',rotate:'ROTATE · move or turn your open palm',scale:'SCALE · move open hands apart / together',explode:'PULL APART · separate or bring pinches together'};$('#gesture-state').textContent=names[action.mode];if(action.mode!=='idle'){auto=false;$('#auto').textContent='↻ Auto orbit';}if(action.dx!==undefined){const h=2*camera.position.distanceTo(controls.target)*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),r=$('#viewport').getBoundingClientRect(),vw=$('#video').videoWidth||640,vh=$('#video').videoHeight||360,fit=Math.min(r.width/vw,r.height/vh),xf=vw*fit/r.width,yf=vh*fit/r.height;const right=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,0),up=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,1);car.position.addScaledVector(right,action.dx*h*camera.aspect*xf).addScaledVector(up,action.dy*h*yf);car.position.clampLength(0,6)}if(action.yaw!==undefined){car.rotation.y+=action.yaw;car.rotation.x=THREE.MathUtils.clamp(car.rotation.x+action.pitch,-1.1,1.1);car.rotation.z=THREE.MathUtils.clamp(car.rotation.z+action.roll,-1.4,1.4)}if(action.scaleRatio)car.scale.setScalar(THREE.MathUtils.clamp(car.scale.x*action.scaleRatio,.25,3));if(action.explodeDelta)setExplode(explode+action.explodeDelta);}
-function drawStage(hands,sides){const canvas=$('#stage-hands'),r=$('#viewport').getBoundingClientRect();const dpr=Math.min(devicePixelRatio||1,2),cw=Math.round(r.width*dpr),ch=Math.round(r.height*dpr);if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch}const c=canvas.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,r.width,r.height);if(!$('#overlay-hands').checked||!enabled)return;const vw=$('#video').videoWidth||640,vh=$('#video').videoHeight||360,scale=Math.min(r.width/vw,r.height/vh),w=vw*scale,h=vh*scale,ox=(r.width-w)/2,oy=(r.height-h)/2;if($('#manipulation').value==='dual'&&$('#hand-display').value==='hud'){const project=p=>({x:ox+(1-p.x)*w,y:oy+p.y*h});hands.forEach((hand,i)=>{if(['Left','Right'].includes(sides[i])&&sides.filter(s=>s===sides[i]).length===1)paintHUD(c,handHUD(hand,sides[i],$('#navigation-hand').value,project),hudState)});return;}const edges=[[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[0,17]];c.strokeStyle='#dcec6b';c.fillStyle='#f8ffe4';c.lineWidth=2;for(const hand of hands){for(const chain of edges){c.beginPath();chain.forEach((v,i)=>c[i?'lineTo':'moveTo'](ox+(1-hand[v].x)*w,oy+hand[v].y*h));c.stroke()}for(const p of hand){c.beginPath();c.arc(ox+(1-p.x)*w,oy+p.y*h,3,0,Math.PI*2);c.fill()}}}
+function applyMotion(action){const names={idle:'Hands released / waiting',grab:'GRABBED · move your pinched hand',rotate:'ROTATE · move or turn your open palm',scale:'SCALE · move open hands apart / together',explode:'PULL APART · separate or bring pinches together'};$('#gesture-state').textContent=names[action.mode];if(action.mode!=='idle'){auto=false;$('#auto').textContent='↻ Auto orbit';}if(action.dx!==undefined){const h=2*camera.position.distanceTo(controls.target)*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),r=$('#viewport').getBoundingClientRect(),vw=$('#video').videoWidth||640,vh=$('#video').videoHeight||360,fit=Math.min(r.width/vw,r.height/vh),xf=vw*fit/r.width,yf=vh*fit/r.height;const right=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,0),up=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,1);car.position.addScaledVector(right,action.dx*h*camera.aspect*xf).addScaledVector(up,action.dy*h*yf);car.position.clampLength(0,6)}if(action.yaw!==undefined){car.rotation.y+=action.yaw;car.rotation.x=THREE.MathUtils.clamp(car.rotation.x+action.pitch,-1.1,1.1);car.rotation.z=THREE.MathUtils.clamp(car.rotation.z+action.roll,-1.4,1.4)}if(action.scaleRatio)car.scale.setScalar(THREE.MathUtils.clamp(car.scale.x*action.scaleRatio,.25,3));if(action.explodeDelta)setExplode(explode+action.explodeDelta);if(action.mode==='scale'||action.mode==='grab'&&action.depthReady)$('#gesture-state').textContent+=' · '+Math.round(car.scale.x/.8*100)+'% scale';}
+function drawStage(hands,sides){
+ const canvas=$('#stage-hands'),r=$('#viewport').getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2),cw=Math.round(r.width*dpr),ch=Math.round(r.height*dpr);
+ if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch}
+ const c=canvas.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,r.width,r.height);
+ if(!$('#overlay-hands').checked||!enabled)return;
+ const fit=cameraFit(r.width,r.height,$('#video').videoWidth||640,$('#video').videoHeight||360);
+ const project=p=>({x:fit.x+(1-p.x)*fit.w,y:fit.y+p.y*fit.h});
+ const hud=$('#manipulation').value==='dual'&&$('#hand-display').value==='hud';
+ hands.forEach((hand,i)=>{paintSkeleton(c,hand,project,{width:hud?2.2:2.8});if(hud)paintHUD(c,handHUD(hand,sides[i],$('#navigation-hand').value,project),hudState)});
+}
+$('#overlay-hands').onchange=()=>{if(!$('#overlay-hands').checked)draw([],[]);};
 $('#navigation-hand').onchange=resetDual;
 $('#manipulation').onchange=()=>{resetDual();manipulator.reset();lastPinch=lastSpread=null;$('#gesture-state').textContent=$('#manipulation').value==='trained'?'Trained mode: connect a model in ML Workspace':'Natural controls ready'};
 const selector=$('#car-select');for(const c of cars){const option=document.createElement('option');option.value=c.id;option.textContent=c.name+' · '+c.year;selector.append(option)}
@@ -324,7 +387,7 @@ loadConcept();
 $('#spatial-background').onclick=()=>{const button=$('#spatial-background'),studio=button.getAttribute('aria-pressed')!=='true';button.setAttribute('aria-pressed',String(studio));button.textContent=studio?'Studio background':'Camera background';$('#viewport').classList.toggle('spatial-studio',cameraActive&&studio);};
 $('#spatial-exit').onclick=()=>stop();
 
-$('#spatial-operation').onchange=()=>{resetDual();$('#gesture-state').textContent=$('#spatial-operation').value==='zoom'?'Show two open palms · spread to zoom':$('#spatial-operation').value==='assembly'?'Pinch both hands · pull apart to open assembly':'Navigation / inspection ready';};
+$('#spatial-operation').onchange=()=>{resetDual();$('#gesture-state').textContent=$('#spatial-operation').value==='zoom'?'Show two open palms · spread to zoom':$('#spatial-operation').value==='assembly'?'Pinch both hands · pull apart to open assembly':$('#spatial-operation').value==='auto'?'Automatic gestures ready':'Navigation / inspection ready';};
 
 if($('#atlas-brake-link'))$('#atlas-brake-link').onclick=()=>{const system=$('#atlas-brake-link').dataset.system;if(!system)return;const picker=$('#atlas-system');picker.value=system;picker.dispatchEvent(new Event('change'));$('nav [data-tab=atlas]').click();};
 $('#atlas-return').onclick=()=>$('nav [data-tab=explore]').click();
