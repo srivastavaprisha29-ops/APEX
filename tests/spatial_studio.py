@@ -62,6 +62,7 @@ def run():
             for a,b in [(.21,.80),(.24,.75),(.27,.70),(.30,.65)]:pair(a,b,"pinch")
             closed=int(page.locator("#amount").inner_text().rstrip("%"))
             assert closed<opened,(opened,closed)
+            if closed==0:expect(page.locator("#assembled")).to_have_class("selected")
             page.locator("#spatial-operation").select_option("independent")
             pair(.3,.7)
             expect(page.locator("#hand-cursor")).to_be_visible()
