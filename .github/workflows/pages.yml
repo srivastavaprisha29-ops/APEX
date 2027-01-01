@@ -62,6 +62,10 @@ jobs:
         env:
           APEX_SITE_URL: ${{ steps.deployment.outputs.page_url }}
         run: python tests/browser_smoke.py
+      - name: Verify production gesture interactions (synthetic camera)
+        env:
+          APEX_SITE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: python tests/spatial_studio.py
       - run: pip install -r scripts/requirements-livery.txt
       - name: Verify production concept visibility
         env:

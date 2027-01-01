@@ -203,3 +203,11 @@ python scripts/package-performance-model.py
 ````
 
 The 26 December corrected candidate experiment (three cold loads at simulated 20 Mbps, 40 ms latency) recorded 8.00 s vs 1.99 s median, 15.98 MB vs 2.38 MB gzip, 1,217,296 vs 173,798 triangles and 95.7% central paint-mask IoU. These are simulated browser measurements, not all-device guarantees or proof of complete surface equivalence. The release check compares pixels, asserts detail-switch and fallback behavior, and the Pages build publishes both resolutions with a manifest checksum.
+
+## Gesture-control reliability
+
+Camera control defaults to **Navigate / inspect**. Select either physical navigation hand; the opposite hand points and pinches once to select. For two-hand gestures choose **Two-hand zoom** (two open palms, move apart/together) or **Open / close assembly** (two pinches, move apart/together). Automatic mode requires a stable paired pose; it temporarily suspends inspection so one motion cannot select a part and open the assembly simultaneously. Rings now include a high-contrast yellow landmark skeleton, with visible unassigned-hand feedback if role confidence is insufficient. Open the camera settings to adjust overlay and sensitivity.
+
+The controller validates finite landmarks, retains clear wrist continuity through brief handedness flicker, suspends ambiguous crossings, and releases anchors on loss, mode changes or stalled video. Fresh interaction frames are processed at up to 30 Hz; ML capture/inference retains the existing ~15 Hz sample cadence and raw, unique detector handedness slots. Camera cancellation/stopping invalidates callbacks and releases tracks. No raw camera frames are uploaded.
+
+Automated acceptance: `node --test test_hand_tracking.mjs test_dual_hands.mjs test_spatial_operations.mjs test_hand_hud.mjs`; `python tests/spatial_studio.py` exercises the real UI with synthetic landmarks and fake camera media, including zoom, assembly, ambiguous roles, overlay pixels, no-hands clearing and restart. This proves input routing and rendering for controlled fixtures, not physical hand-recognition accuracy. A real camera still needs testing at different distances, lighting and backgrounds on your device.
