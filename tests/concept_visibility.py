@@ -37,9 +37,12 @@ try:
             page.locator('#model-detail').select_option('fast')
             expect(page.locator('#asset-status')).to_contain_text('Fast-detail licensed model loaded.',timeout=90000)
         if name == 'webgl':
+            # Free the desktop model and software-GPU context before testing mobile.
+            browser.close()
+            browser=p.chromium.launch(args=args)
             mobile=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,device_scale_factor=1)
             mobile.route('https://**/*',lambda r:r.continue_() if urlsplit(r.request.url).netloc==urlsplit(base).netloc else r.abort())
-            mobile.goto(base,wait_until='domcontentloaded')
+            mobile.goto(base,wait_until='domcontentloaded',timeout=120000)
             expect(mobile.locator('#asset-loading')).to_be_hidden(timeout=90000)
             expect(mobile.locator('#scene canvas')).to_be_visible()
             expect(mobile.locator('#asset-status')).to_contain_text('Lightweight model',timeout=90000)
