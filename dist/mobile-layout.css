@@ -1,0 +1,93 @@
+/* Mobile-first exploration rail. Desktop keeps its existing immersive garage. */
+.mobile-only,.mobile-panel-summary { display:none; }
+#viewer-extra-controls { display:flex; gap:5px; flex-wrap:wrap; }
+.workspace>aside:first-child #machine-panel .eyebrow { font-size:8px; color:#929fa7; }
+@media (max-width:800px), (max-width:950px) and (pointer:coarse) {
+  header { display:flex; flex-direction:column; flex-wrap:nowrap; align-items:stretch; gap:0; height:auto; min-height:0; padding:18px 0 0; }
+  header .brand { align-self:flex-start; margin:0 16px 13px; font-size:29px; line-height:1; font-family:'Space Grotesk',sans-serif; }
+  header .brand span { font-size:10px; }
+  header .status, .nav-index { display:none; }
+  header nav { display:flex; flex-wrap:nowrap; width:100%; min-width:0; gap:8px; padding:0 16px 7px; overflow-x:auto; overflow-y:hidden; overscroll-behavior-inline:contain; scrollbar-width:thin; scrollbar-color:#59666c transparent; touch-action:pan-x pan-y; }
+  header nav button { flex:0 0 auto; white-space:nowrap; font-size:12px; letter-spacing:.45px; height:44px; min-height:44px; text-align:center; padding:0 13px; border:1px solid #34434c; border-radius:7px; background:#182229; color:#b5c2c9; }
+  header nav button.active { color:#101a20; background:#e5dfa9; border:1px solid #e5dfa9; font-weight:700; }
+  main { padding:0 16px; }
+  .experience-heading { padding:23px 0 19px; display:block; }
+  .experience-heading h1 { margin:0; font-size:clamp(27px,7.7vw,36px); line-height:1.13; letter-spacing:-1.1px; font-family:'Space Grotesk',sans-serif; }
+  .experience-heading .experience-intro,.experience-heading .primary-actions { display:none; }
+  #explore .workspace { display:flex; flex-direction:column; flex-wrap:nowrap; gap:12px; min-height:0; border:0; background:transparent; isolation:auto; }
+  #explore .workspace > #viewport { order:0; height:clamp(340px,51svh,445px); min-height:0; width:100%; border:1px solid #41515b; border-radius:13px; }
+  #viewport .stage-tools { position:absolute; top:10px; left:10px; right:10px; inset-block-end:auto; display:flex; flex-wrap:nowrap; justify-content:space-between; gap:6px; padding:0; }
+  #viewport .stage-tools>div { flex-wrap:nowrap; gap:4px; min-width:0; }
+  #viewport .stage-tools button { min-height:44px; font-size:12px; padding:8px 10px; }
+  #viewport .view-top { top:68px; bottom:auto; left:14px; right:14px; font-size:8px; gap:6px; letter-spacing:.7px; }
+  #viewport .view-top > span { min-width:0; }
+  #viewport #gesture-state { display:none; }
+  #viewport.camera-active #gesture-state { display:block; top:auto; bottom:12px; max-width:calc(100% - 24px); width:max-content; padding:7px 12px; font-size:11px; }
+  #spatial-tools { left:10px; right:10px; top:94px; transform:none; gap:4px; }
+  #spatial-tools:not([hidden]) { display:grid; grid-template-columns:1fr 1.15fr 1fr; }
+  #spatial-tools button, #spatial-tools select { min-width:0; min-height:44px; font-size:10px; padding:5px; white-space:normal; width:100%; }
+  #spatial-panel { bottom:54px; width:min(250px,85%); padding:8px 12px; }
+  .mobile-only { display:block; min-width:0; }
+  #mobile-stage-meta { order:1; display:flex; flex-direction:column; gap:5px; padding:0 3px 3px; }
+  #mobile-stage-meta .view-tag, #mobile-stage-meta .view-bottom { position:static; pointer-events:auto; width:100%; transform:none; padding:0; }
+  #mobile-stage-meta .view-tag { color:#edf0ec; font-size:20px; letter-spacing:-.5px; font-family:'Space Grotesk',sans-serif; display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 12px; }
+  #mobile-stage-meta #car-tag { font-size:20px; letter-spacing:-.5px; color:#e4e8df; }
+  #mobile-stage-meta .view-tag small { font-family:'DM Sans',sans-serif; color:#a9b8bf; letter-spacing:1px; font-size:9px; overflow-wrap:anywhere; }
+  #mobile-stage-meta .view-bottom { color:#b4c1c8; letter-spacing:0; font-size:12px; }
+  #mobile-stage-meta .pointer-help { display:none; }
+  #mobile-stage-meta .touch-help { display:inline; }
+  #mobile-assembly-slot { order:2; padding:14px; border:1px solid #35454e; border-radius:10px; background:#182229; }
+  #assembly-controls label { margin:0 0 10px; color:#b8c6cd; font-size:11px; }
+  #assembly-controls .segmented { margin:0 0 16px; border-radius:6px; gap:3px; }
+  #assembly-controls .segmented button { min-height:44px; font-size:13px; border-radius:4px; }
+  #assembly-controls input[type=range] { min-height:28px; margin:0; }
+  #explore .workspace > aside:first-child,#explore .workspace > .right { position:static; inset:auto; width:100%; max-height:none; padding:0; overflow:visible; background:none; border:0; backdrop-filter:none; }
+  #explore .workspace > aside:first-child { order:3; }
+  #explore .workspace > .right { order:4; }
+  #mobile-view-options { order:5; }
+  #mobile-camera-slot { order:6; }
+  #machine-panel,#inspector-panel,#mobile-view-options,#mobile-camera-slot #camera-settings { border:1px solid #35454e; border-radius:10px; background:#182229; margin:0; overflow:hidden; }
+  .mobile-panel-summary,#mobile-camera-slot #camera-settings > summary { display:flex; align-items:center; gap:8px; min-height:54px; padding:14px 16px; font-size:14px; font-weight:600; color:#e4ebe9; cursor:pointer; list-style:none; }
+  .mobile-panel-summary::-webkit-details-marker,#mobile-camera-slot summary::-webkit-details-marker { display:none; }
+  .mobile-panel-summary::after,#mobile-camera-slot #camera-settings > summary::after { content:'+'; margin-left:auto; color:#dcd59c; font-size:23px; font-weight:400; }
+  details[open]>.mobile-panel-summary::after,#mobile-camera-slot #camera-settings[open]>summary::after { content:'−'; }
+  details[open]>.mobile-panel-summary,#mobile-camera-slot #camera-settings[open]>summary { border-bottom:1px solid #35454e; }
+  .panel-body { padding:16px; }
+  #mobile-inspector-title { font-size:11px; color:#ccd49d; font-weight:400; }
+  #machine-panel .eyebrow,#inspector-panel .eyebrow { display:none; }
+  #machine-panel label,#mobile-camera-slot label { font-size:11px; margin-top:20px; }
+  #machine-panel #components { max-height:none; overflow:visible; grid-template-columns:minmax(0,1fr); }
+  #machine-panel #components button { min-height:44px; font-size:13px; }
+  #machine-panel #car-select { font-size:16px; }
+  #machine-panel #car-data { font-size:13px; }
+  #machine-panel #car-name { margin-top:15px; }
+  #machine-panel #liveries .swatch { width:44px; height:44px; min-height:44px; }
+  #machine-panel #model-file { font-size:13px; }
+  #machine-panel #asset-note,#machine-panel #asset-status { font-size:11px; }
+  #inspector-panel #part-title { margin-top:0; }
+  #inspector-panel #part-copy { font-size:14px; }
+  #inspector-panel .inspector-actions button { min-height:44px; font-size:12px; }
+  #explore .right > .divider { display:none; }
+  #mobile-view-options-content #viewer-extra-controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  #viewer-extra-controls button,#viewer-extra-controls select { min-height:44px; padding:9px; background:#25343c; border:1px solid #52616b; border-radius:5px; color:#e4ebe9; font-size:13px; }
+  #viewer-extra-controls select { width:100%; grid-column:1/-1; }
+  #viewer-extra-controls button.selected { background:#d9d4a1; color:#1e292e; }
+  #mobile-camera-slot #camera-settings > :not(summary) { margin-left:16px; margin-right:16px; }
+  #mobile-camera-slot #camera-settings > :is(select,input[type=range],button) { width:calc(100% - 32px); }
+  #mobile-camera-slot .camera-box { height:180px; }
+  #mobile-camera-slot .small,#mobile-camera-slot .gesture-guide div { font-size:12px; }
+  #mobile-camera-slot .model-badge { margin:8px 3px 0; }
+  #mobile-camera-slot #camera-settings > .small:last-child { margin-bottom:16px; }
+  body.viewer-expanded #explore .workspace > #viewport,#explore .workspace > #viewport:fullscreen { border:0; border-radius:0; height:100dvh; min-height:0; width:100%; }
+  .viewer-expanded #viewport .stage-tools,#viewport:fullscreen .stage-tools { top:max(10px,env(safe-area-inset-top)); }
+  .track-controls,.race-comparison,.engineering-grid,.lab-grid { gap:12px; grid-template-columns:minmax(0,1fr); }
+  .track-controls>*,.race-comparison>* { min-width:0; }
+  .track-stage { height:clamp(340px,55svh,490px); }
+  .engineering-grid article,.lab-grid article { padding:16px; }
+  .tab button,.tab select { min-height:44px; }
+}
+@media (max-width:360px) {
+  #viewport .stage-tools button { padding-inline:7px; font-size:11px; }
+  #viewport .view-top { font-size:7px; }
+  header .brand span { margin-left:8px; }
+}
