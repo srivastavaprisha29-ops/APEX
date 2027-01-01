@@ -4,7 +4,7 @@
 .workspace>aside:first-child #machine-panel .eyebrow { font-size:8px; color:#929fa7; }
 @media (max-width:800px), (max-width:950px) and (pointer:coarse) {
   header { display:flex; flex-direction:column; flex-wrap:nowrap; align-items:stretch; gap:0; height:auto; min-height:0; padding:18px 0 0; }
-  header .brand { align-self:flex-start; margin:0 16px 13px; font-size:29px; line-height:1; }
+  header .brand { align-self:flex-start; margin:0 16px 13px; font-size:29px; line-height:1; font-family:'Space Grotesk',sans-serif; }
   header .brand span { font-size:10px; }
   header .status, .nav-index { display:none; }
   header nav { display:flex; flex-wrap:nowrap; width:100%; min-width:0; gap:8px; padding:0 16px 7px; overflow-x:auto; overflow-y:hidden; overscroll-behavior-inline:contain; scrollbar-width:thin; scrollbar-color:#59666c transparent; touch-action:pan-x pan-y; }
@@ -12,7 +12,7 @@
   header nav button.active { color:#101a20; background:#e5dfa9; border:1px solid #e5dfa9; font-weight:700; }
   main { padding:0 16px; }
   .experience-heading { padding:23px 0 19px; display:block; }
-  .experience-heading h1 { margin:0; font-size:clamp(27px,7.7vw,36px); line-height:1.13; letter-spacing:-1.1px; }
+  .experience-heading h1 { margin:0; font-size:clamp(27px,7.7vw,36px); line-height:1.13; letter-spacing:-1.1px; font-family:'Space Grotesk',sans-serif; }
   .experience-heading .experience-intro,.experience-heading .primary-actions { display:none; }
   #explore .workspace { display:flex; flex-direction:column; flex-wrap:nowrap; gap:12px; min-height:0; border:0; background:transparent; isolation:auto; }
   #explore .workspace > #viewport { order:0; height:clamp(340px,51svh,445px); min-height:0; width:100%; border:1px solid #41515b; border-radius:13px; }
@@ -30,9 +30,9 @@
   .mobile-only { display:block; min-width:0; }
   #mobile-stage-meta { order:1; display:flex; flex-direction:column; gap:5px; padding:0 3px 3px; }
   #mobile-stage-meta .view-tag, #mobile-stage-meta .view-bottom { position:static; pointer-events:auto; width:100%; transform:none; padding:0; }
-  #mobile-stage-meta .view-tag { color:#edf0ec; font-size:20px; letter-spacing:-.5px; display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 12px; }
+  #mobile-stage-meta .view-tag { color:#edf0ec; font-size:20px; letter-spacing:-.5px; font-family:'Space Grotesk',sans-serif; display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 12px; }
   #mobile-stage-meta #car-tag { font-size:20px; letter-spacing:-.5px; color:#e4e8df; }
-  #mobile-stage-meta .view-tag small { color:#a9b8bf; letter-spacing:1px; font-size:9px; overflow-wrap:anywhere; }
+  #mobile-stage-meta .view-tag small { font-family:'DM Sans',sans-serif; color:#a9b8bf; letter-spacing:1px; font-size:9px; overflow-wrap:anywhere; }
   #mobile-stage-meta .view-bottom { color:#b4c1c8; letter-spacing:0; font-size:12px; }
   #mobile-stage-meta .pointer-help { display:none; }
   #mobile-stage-meta .touch-help { display:inline; }
