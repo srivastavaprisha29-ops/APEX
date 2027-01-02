@@ -1,5 +1,7 @@
 """Verify the first visible mobile layout with the entire application module graph delayed."""
 import asyncio
+import base64
+from pathlib import Path
 import os
 from functools import partial
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
@@ -84,7 +86,11 @@ async def run(base):
             before=await page.evaluate(GEOMETRY)
             assert_mobile(before)
             assert not before['sceneReady'],before
-            await page.screenshot(path='startup-before-app-390.png')
+            # Playwright's normal screenshot waits on document.fonts.ready, which can
+            # itself wait for deferred module loading. Capture the composited frame now.
+            cdp=await page.context.new_cdp_session(page)
+            frame=await cdp.send('Page.captureScreenshot',{'format':'png','captureBeyondViewport':False,'fromSurface':True})
+            Path('startup-before-app-390.png').write_bytes(base64.b64decode(frame['data']))
             release.set()
             await expect(page.locator('#scene svg')).to_be_visible()
             await expect(page.locator('#asset-loading')).to_be_hidden(timeout=90000)
