@@ -76,6 +76,10 @@ jobs:
           APEX_SITE_URL: ${{ steps.deployment.outputs.page_url }}
         run: python tests/spatial_studio.py
       - run: pip install -r scripts/requirements-livery.txt
+      - name: Verify production mobile model quality
+        env:
+          APEX_SITE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: python tests/mobile_quality.py
       - name: Verify production concept visibility
         env:
           REQUIRE_FAST_MODEL: '1'
@@ -85,4 +89,6 @@ jobs:
         if: always()
         with:
           name: production-concept-visibility
-          path: concept-*.png
+          path: |
+            concept-*.png
+            mobile-quality-*.png

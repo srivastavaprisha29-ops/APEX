@@ -13,6 +13,7 @@ export function initMobileLayout({doc = document, win = window} = {}) {
     ['#auto', '#viewer-extra-controls'],
     ['.view-tag', '#mobile-stage-meta'],
     ['.view-bottom', '#mobile-stage-meta'],
+    ['#concept-detail-controls', '#mobile-stage-meta'],
     ['#camera-settings', '#mobile-camera-slot'],
     ['.model-badge', '#mobile-camera-slot'],
   ].map(([source, destination]) => {
