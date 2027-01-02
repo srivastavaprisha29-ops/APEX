@@ -58,6 +58,15 @@ jobs:
           python-version: '3.11'
       - run: python -m pip install -r tests/requirements-browser.lock.txt
       - run: python -m playwright install --with-deps chromium
+      - name: Verify production mobile first paint
+        env:
+          APEX_SITE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: python tests/first_paint.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: production-first-paint
+          path: startup-*.png
       - name: Verify production responsive layouts
         env:
           APEX_SITE_URL: ${{ steps.deployment.outputs.page_url }}

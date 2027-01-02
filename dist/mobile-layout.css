@@ -1,5 +1,6 @@
 /* Mobile-first exploration rail. Desktop keeps its existing immersive garage. */
 .mobile-only,.mobile-panel-summary { display:none; }
+.desktop-portal { display:contents; }
 #viewer-extra-controls { display:flex; gap:5px; flex-wrap:wrap; }
 .workspace>aside:first-child #machine-panel .eyebrow { font-size:8px; color:#929fa7; }
 @media (max-width:800px), (max-width:950px) and (pointer:coarse) {
@@ -30,9 +31,9 @@
   .mobile-only { display:block; min-width:0; }
   #mobile-stage-meta { order:1; display:flex; flex-direction:column; gap:5px; padding:0 3px 3px; }
   #mobile-stage-meta .view-tag, #mobile-stage-meta .view-bottom { position:static; pointer-events:auto; width:100%; transform:none; padding:0; }
-  #mobile-stage-meta .view-tag { color:#edf0ec; font-size:20px; letter-spacing:-.5px; font-family:'Space Grotesk',sans-serif; display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 12px; }
+  #mobile-stage-meta .view-tag { color:#edf0ec; font-size:20px; letter-spacing:-.5px; font-family:'Space Grotesk',sans-serif; display:grid; gap:4px; }
   #mobile-stage-meta #car-tag { font-size:20px; letter-spacing:-.5px; color:#e4e8df; }
-  #mobile-stage-meta .view-tag small { font-family:'DM Sans',sans-serif; color:#a9b8bf; letter-spacing:1px; font-size:9px; overflow-wrap:anywhere; }
+  #mobile-stage-meta .view-tag small { font-family:'DM Sans',sans-serif; color:#a9b8bf; letter-spacing:1px; font-size:9px; min-height:1.4em; line-height:1.4; overflow-wrap:anywhere; }
   #mobile-stage-meta .view-bottom { color:#b4c1c8; letter-spacing:0; font-size:12px; }
   #mobile-stage-meta .pointer-help { display:none; }
   #mobile-stage-meta .touch-help { display:inline; }
