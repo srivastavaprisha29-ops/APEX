@@ -191,7 +191,7 @@ For a withdrawal, remove the participant's private exports and any retained copi
 
 ## Fast-detail concept loading
 
-The desktop WebGL viewer prefers a generated, surface-decimated version of the licensed concept. The **Concept detail** selector switches to the original full-resolution model without changing the source car. Use `?detail=full` to open the full-resolution variant directly. The fast asset retains 16 named groups but loses some fine surface and wheel detail; it is not identical CAD. Software and compact viewers retain the lightweight proxy. Missing fast assets automatically fall back to full detail, then the proxy.
+The desktop WebGL viewer prefers a generated, surface-decimated version of the licensed concept. The **Concept detail** selector switches to the original full-resolution model without changing the source car. Use `?detail=full` to open the full-resolution variant directly. The fast asset retains 16 named groups but loses some fine surface and wheel detail; it is not identical CAD. Software-only viewers use the lightweight proxy. Mobile WebGL now defaults to fast detail unless data-saver, a known slow connection, or low-memory/low-core hints suggest lightweight mode. Mobile users can choose either mode directly below the car; full-resolution geometry is deliberately desktop-only. Missing fast assets fall back to the proxy on mobile, never to the larger original. Desktop defaults retain full-detail fallback. A failed change leaves the current verified model visible; assembly, pin, view and study color are retained across compatible concept tiers.
 
 Build the fast asset after downloading the original:
 
@@ -211,3 +211,8 @@ Camera control defaults to **Navigate / inspect**. Select either physical naviga
 The controller validates finite landmarks, retains clear wrist continuity through brief handedness flicker, suspends ambiguous crossings, and releases anchors on loss, mode changes or stalled video. Fresh interaction frames are processed at up to 30 Hz; ML capture/inference retains the existing ~15 Hz sample cadence and raw, unique detector handedness slots. Camera cancellation/stopping invalidates callbacks and releases tracks. No raw camera frames are uploaded.
 
 Automated acceptance: `node --test test_hand_tracking.mjs test_dual_hands.mjs test_spatial_operations.mjs test_hand_hud.mjs`; `python tests/spatial_studio.py` exercises the real UI with synthetic landmarks and fake camera media, including zoom, assembly, ambiguous roles, overlay pixels, no-hands clearing and restart. This proves input routing and rendering for controlled fixtures, not physical hand-recognition accuracy. A real camera still needs testing at different distances, lighting and backgrounds on your device.
+
+
+## Mobile geometry quality acceptance
+
+`node --test test_concept_quality.mjs` verifies tier selection and constraints. `python tests/mobile_quality.py` (after building and packaging the fast model) checks the real WebGL mobile viewer, rendered pixels, assembly and selection continuity, failed enhancement, manual retry, and missing-asset fallback. CI uses software GPU rendering; physical-device frame rate, battery use and Safari hardware behavior still require real-device validation. The source concept is unchanged; fast detail is the existing surface-preserving derivative, not official team CAD.

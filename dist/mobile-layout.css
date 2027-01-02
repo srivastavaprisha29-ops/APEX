@@ -91,3 +91,11 @@
   #viewport .view-top { font-size:7px; }
   header .brand span { margin-left:8px; }
 }
+
+#detail-feedback { font-size:11px; line-height:1.5; color:#d9d7a6; margin:7px 0 0; }
+@media (max-width:800px), (max-width:950px) and (pointer:coarse) {
+  #mobile-stage-meta #concept-detail-controls { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,150px); align-items:center; gap:6px 12px; padding:10px 0 0; }
+  #mobile-stage-meta #concept-detail-controls label { margin:0; font-size:10px; color:#b4c1c8; }
+  #mobile-stage-meta #model-detail { min-height:44px; font-size:14px; padding:8px 10px; border-radius:6px; }
+  #mobile-stage-meta #detail-feedback { grid-column:1/-1; font-size:12px; margin:0; }
+}

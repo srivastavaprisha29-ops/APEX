@@ -1,3 +1,4 @@
+import {conceptOptions,conceptTierPlan,conceptTierName} from './concept-quality.mjs';
 import {initMobileLayout, viewerFovForAspect} from './mobile-layout.mjs';
 import {createRenderer} from './renderer-factory.mjs';
 import {reportFailure} from './resource-loader.mjs';
@@ -27,14 +28,15 @@ let systems={body:['Bodywork & chassis','The survival cell forms the structural 
 const originalSystems={...systems};
 let replica=false,selectionRevision=0,selectionAbort,conceptTier=null;
 const conceptDetail=$('#model-detail');
-let conceptDetailPreference=new URLSearchParams(location.search).get('detail')==='full'?'full':'fast';
-conceptDetail.value=conceptDetailPreference;
-function beginSelection(){selectionAbort?.abort();selectionAbort=new AbortController();$('#asset-loading').hidden=true;conceptDetail.disabled=software||compactRenderer||!bundled;if(bundled&&conceptTier)conceptDetail.value=conceptTier;return ++selectionRevision;}
+let conceptDetailPreference=new URLSearchParams(location.search).get('detail');
+function setDetailFeedback(message=''){const el=$('#detail-feedback');el.textContent=message;el.hidden=!message;}
+function configureConceptDetail({busy=false}={}){const options=conceptOptions({software,compact:compactRenderer});for(const option of conceptDetail.options)option.disabled=!options.includes(option.value);conceptDetail.disabled=busy||software||!bundled;if(conceptTier)conceptDetail.value=conceptTier;}
+function beginSelection(){selectionAbort?.abort();selectionAbort=new AbortController();$('#asset-loading').hidden=true;setDetailFeedback();configureConceptDetail();return ++selectionRevision;}
 let hovered=null,hoverPointer=null,pointerDragging=false,hoverTick=0,finish='material';
 let isolated=false,showLabels=false,bundled=false,tourIndex=-1,wireframe=false;
 let scene,camera,renderer,controls,car,groups={},selected=null,paint=[],explode=0,auto=false;
 let cameraActive=false,ground,gridLines,software=false,proxyGroups,customAsset=false,accentMesh;const manipulator=new Manipulator();
-const compactRenderer = matchMedia('(pointer: coarse), (max-width: 700px)').matches;
+const compactRenderer = matchMedia('(pointer: coarse), (max-width: 800px)').matches;
 const explodedOffsets = {body:[0,1.6,0],aero:[0,.1,0],power:[-.2,.75,0],
   cooling:[0,.75,0],suspension:[0,.25,0],wheels:[0,0,0]};
 
@@ -53,7 +55,7 @@ box('aero',0,.25,0,4.9,.08,1.67,dark);for(let i=0;i<3;i++)box('aero',2.7+i*.14,.
 box('power',-1,.85,0,1.05,.6,.63,metal);box('power',-1.8,.65,0,.65,.35,.4,dark);for(let i=0;i<4;i++){box('power',-.65-i*.23,1.17,-.2,.13,.1,.18,dark);box('power',-.65-i*.23,1.17,.2,.13,.1,.18,dark)}box('power',-.2,.57,0,.42,.25,.6,metal);
 for(const z of [-.7,.7]){box('cooling',-.65,.77,z,1.35,.4,.12,metal);for(let i=0;i<12;i++)box('cooling',-1.24+i*.108,.78,z*1.08,.025,.33,.035,dark);}
 for(const x of [-1.8,1.85])for(const z of [-1.12,1.12]){for(const y of [.43,.7]){rod('suspension',[x-.48,y,z*.25],[x,.5,z],.022,metal);rod('suspension',[x+.4,y,z*.25],[x,.5,z],.022,metal)}rod('suspension',[x-.25,.9,z*.2],[x,.45,z],.025,dark);const tyre=new THREE.Mesh(new THREE.CylinderGeometry(.49,.49,.43,48),rubber);tyre.rotation.x=Math.PI/2;tyre.position.set(x,.5,z);tyre.castShadow=true;groups.wheels.add(tyre);for(const side of [-1,1]){const rim=new THREE.Mesh(new THREE.CylinderGeometry(.29,.29,.015,32),metal);rim.rotation.x=Math.PI/2;rim.position.set(x,.5,z+side*.223);groups.wheels.add(rim);const ring=new THREE.Mesh(new THREE.TorusGeometry(.395,.012,6,48),new THREE.MeshBasicMaterial({color:0xe4dc73}));ring.position.set(x,.5,z+side*.224);groups.wheels.add(ring)}}
-proxyGroups={...groups};Object.values(proxyGroups).forEach(g=>g.visible=false);car.traverse(o=>{if(o.isMesh){o.userData.basePosition=o.position.clone();o.userData.explodeOffset=new THREE.Vector3(o.parent.userData.system==='aero'?Math.sign(o.position.x)*.7:0,0,['wheels','cooling'].includes(o.parent.userData.system)?Math.sign(o.position.z)*1.2:0)}});
+proxyGroups={...groups};Object.values(proxyGroups).forEach(g=>g.visible=true);car.traverse(o=>{if(o.isMesh){o.userData.basePosition=o.position.clone();o.userData.explodeOffset=new THREE.Vector3(o.parent.userData.system==='aero'?Math.sign(o.position.x)*.7:0,0,['wheels','cooling'].includes(o.parent.userData.system)?Math.sign(o.position.z)*1.2:0)}});
 car.traverse(o=>{if(o.isMesh)o.material=fallback?new THREE.MeshLambertMaterial({color:o.material.color}):o.material.clone()});paint=[];groups.body.traverse(o=>{if(o.isMesh&&o.material.color.getHex()===0xed392e)paint.push(o.material)});groups.aero.traverse(o=>{if(o.isMesh&&o.material.color.getHex()===0xed392e)paint.push(o.material)});
 const resize=()=>{const r=$('#scene').getBoundingClientRect();if(!r.width||!r.height)return;renderer.setSize(r.width,r.height);camera.aspect=r.width/r.height;camera.fov=mobileLayout.isMobile()?viewerFovForAspect(camera.aspect):35;camera.updateProjectionMatrix()};new ResizeObserver(resize).observe($('#scene'));resize();let tap;
 const surface = renderer.domElement;
@@ -300,30 +302,6 @@ const tourOrder=['front-wing','chassis','left-sidepod','engine-cover','floor','r
 function advanceTour(){const ids=bundled?tourOrder:Object.keys(systems);tourIndex=(tourIndex+1)%ids.length;selected=null;choose(ids[tourIndex]);setExplode(.45);$('#tour-step').hidden=false;$('#tour-next').hidden=false;$('#tour-step').textContent='GUIDED EXPLORATION / '+(tourIndex+1)+' OF '+ids.length;}
 function endTour(){tourIndex=-1;$('#tour-step').hidden=true;$('#tour-next').hidden=true;$('#tour').textContent='Guided tour ↗'}
 $('#tour').onclick=()=>{if(tourIndex>=0){endTour();return}tourIndex=-1;advanceTour();$('#tour').textContent='Exit tour ×'};$('#tour-next').onclick=advanceTour;
-async function loadConcept(revision=selectionRevision){
-$('#asset-loading').hidden=false;$('#asset-loading').textContent='Loading concept geometry…';
-if(!customAsset)Object.values(proxyGroups).forEach(g=>g.visible=false);
-conceptDetail.disabled=true;
-let tier=null;
-try {
-  const loader=new GLTFLoader();
-  let loaded;
-  const tiers=software||compactRenderer?['proxy']:conceptDetailPreference==='full'?['full','fast','proxy']:['fast','full','proxy'];
-  const files={fast:'models/car-surface-preview.glb.gz',full:'models/car.glb.gz',proxy:'models/car-preview.glb'};
-  let lastError;
-  for(const nextTier of tiers){
-    if(revision!==selectionRevision)return;
-    try {
-      const response=await fetch(files[nextTier],{signal:selectionAbort?.signal});
-      if(!response.ok||!response.body)throw Error('Concept asset '+response.status);
-      const bytes=nextTier==='proxy'?await response.arrayBuffer():await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-      loaded=await loader.parseAsync(bytes,'');
-      tier=nextTier;break;
-    }catch(error){lastError=error;if(revision!==selectionRevision)return;}
-  }
-  if(!loaded)throw lastError||Error('Concept unavailable');
-if(revision!==selectionRevision){disposeVehicleTree([loaded.scene]);return;}
-const box=new THREE.Box3().setFromObject(loaded.scene),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3()),factor=6.3/Math.max(size.x,size.y,size.z);const root=new THREE.Group();root.add(loaded.scene);root.scale.setScalar(factor);root.position.set(-center.x*factor,-box.min.y*factor,-center.z*factor);root.updateMatrixWorld(true);
 const descriptions={
 'front-wing':['Front wing','Layered wing elements redirect the incoming airflow. Inspect how the curved surfaces meet the nose and endplates.','AERODYNAMICS',[-1.4,.15,0]],
 'chassis':['Nose & chassis','The central structure ties the nose, cockpit and rear body together. The model illustrates its outer form rather than its structural laminate.','STRUCTURE',[0,.2,0]],
@@ -341,9 +319,97 @@ const descriptions={
 'rear-wing':['Rear wing','Layered rear wing surfaces provide an aerodynamic load. Inspect the elements and endplates from the side and top.','AERODYNAMICS',[1.3,.8,0]],
 'mirrors':['Mirrors','Small exterior mirror housings sit alongside the cockpit. Their supports also interact with the passing airflow.','COCKPIT',[0,.7,.1]],
 'exhaust':['Exhaust outlet','The visible outlet marks the rearward path of exhaust gases. There is no complete internal engine model attached to it.','POWERTRAIN EXTERIOR',[1.1,.4,0]]};
-const next={},nextSystems={};for(const [id,d]of Object.entries(descriptions)){next[id]=new THREE.Group();next[id].userData={system:id,offset:d[3]};nextSystems[id]=d.slice(0,3)}
-loaded.scene.traverse(o=>{if(!o.isMesh)return;let ancestor=o;while(ancestor&&!next[ancestor.name])ancestor=ancestor.parent;if(!ancestor)throw Error('Unmapped concept mesh '+o.name);const geo=o.geometry.clone();if(!software&&!geo.getAttribute('normal'))geo.computeVertexNormals();geo.applyMatrix4(o.matrixWorld);const spec=studioMaterialSpec(ancestor.name);const m=software?new THREE.MeshBasicMaterial({color:spec.color}):new THREE.MeshPhysicalMaterial({...spec,emissive:spec.color,toneMapped:true});m.vertexColors=false;m.side=THREE.DoubleSide;const mesh=new THREE.Mesh(geo,m);mesh.castShadow=true;next[ancestor.name].add(mesh)});disposeCustom();Object.values(proxyGroups).forEach(g=>g.visible=false);groups=next;systems=nextSystems;customAsset=true;bundled=true;Object.values(groups).forEach(g=>car.add(g));paint=[];for(const g of Object.values(groups))g.traverse(o=>{if(o.isMesh&&['chassis','left-sidepod','right-sidepod','engine-cover'].includes(g.userData.system))paint.push(o.material)});renderComponents();if(!cameraActive)car.scale.setScalar(1.2);selected=null;choose(null);$('#proxy').hidden=true;$('#asset-note').textContent='Qvist 2026 concept. Detailed exterior; illustrative seams. No complete internal engine. Team profiles change reference data, not this geometry.';conceptTier=tier;conceptDetail.value=tier;conceptDetail.disabled=software||compactRenderer;$('#asset-status').textContent=tier==='proxy'?'Lightweight model: simplified surfaces and small details.':tier==='fast'?'Fast-detail licensed model loaded. Simplified surfaces; switch to Full detail for fine geometry.':'Full-detail licensed model loaded.';$('#stage-caption').textContent=tier==='proxy'?'LIGHTWEIGHT MODEL · QVIST 2026 CONCEPT':tier==='fast'?'FAST DETAIL · QVIST 2026 CONCEPT · CC BY 4.0':'QVIST 2026 CONCEPT · CC BY 4.0';$('#asset-loading').hidden=true;}catch(e){if(revision!==selectionRevision)return;reportFailure('viewer','asset',e);$('#asset-loading').hidden=true;if(bundled&&conceptTier){conceptDetail.value=conceptTier;conceptDetail.disabled=software||compactRenderer;$('#asset-status').textContent='Requested detail unavailable; previous concept retained.';}else{Object.values(proxyGroups).forEach(g=>g.visible=true);$('#asset-status').textContent='Model unavailable. Educational assembly remains available.'}}}
-conceptDetail.onchange=()=>{const requested=conceptDetail.value;if(requested==='proxy')return;conceptDetailPreference=requested;void loadConcept(beginSelection());};
+
+const conceptFiles={fast:'models/car-surface-preview.glb.gz',full:'models/car.glb.gz',proxy:'models/car-preview.glb'};
+function prepareConcept(source){
+  const next={},nextSystems={};
+  try{
+    const box=new THREE.Box3().setFromObject(source),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3()),factor=6.3/Math.max(size.x,size.y,size.z);
+    if(!Number.isFinite(factor)||factor<=0||!Number.isFinite(center.x+center.y+center.z))throw Error('Invalid concept bounds');
+    const root=new THREE.Group();root.add(source);root.scale.setScalar(factor);root.position.set(-center.x*factor,-box.min.y*factor,-center.z*factor);root.updateMatrixWorld(true);
+    for(const [id,d]of Object.entries(descriptions)){next[id]=new THREE.Group();next[id].userData={system:id,offset:d[3]};nextSystems[id]=d.slice(0,3)}
+    source.traverse(o=>{
+      if(!o.isMesh)return;let ancestor=o;while(ancestor&&!next[ancestor.name])ancestor=ancestor.parent;
+      if(!ancestor)throw Error('Unmapped concept mesh '+o.name);
+      const geo=o.geometry.clone();if(!software&&!geo.getAttribute('normal'))geo.computeVertexNormals();geo.applyMatrix4(o.matrixWorld);
+      const spec=studioMaterialSpec(ancestor.name),m=software?new THREE.MeshBasicMaterial({color:spec.color}):new THREE.MeshPhysicalMaterial({...spec,emissive:spec.color,toneMapped:true});
+      m.vertexColors=false;m.side=THREE.DoubleSide;const mesh=new THREE.Mesh(geo,m);mesh.castShadow=true;next[ancestor.name].add(mesh);
+    });
+    if(Object.values(next).some(g=>!g.children.length))throw Error('Concept missing named assembly');
+    return {next,nextSystems};
+  }catch(error){disposeVehicleTree(Object.values(next));throw error;}
+  finally{disposeVehicleTree([source]);}
+}
+function conceptCaption(tier){
+  if(selector.value!=='qvist')return 'PROFILE DATA ONLY · SHARED EDUCATIONAL GEOMETRY';
+  return tier==='proxy'?'LIGHTWEIGHT MODEL · QVIST 2026 CONCEPT':tier==='fast'?'FAST DETAIL · QVIST 2026 CONCEPT · CC BY 4.0':'QVIST 2026 CONCEPT · CC BY 4.0';
+}
+async function loadConcept(revision=selectionRevision){
+  const signal=selectionAbort?.signal;
+  const current=bundled?conceptTier:null,connection=navigator.connection;
+  const tiers=conceptTierPlan({software,compact:compactRenderer,requested:conceptDetailPreference,current,saveData:connection?.saveData,effectiveType:connection?.effectiveType,deviceMemory:navigator.deviceMemory,hardwareConcurrency:navigator.hardwareConcurrency});
+  const requested=tiers[0];
+  configureConceptDetail({busy:true});
+  $('#asset-loading').hidden=false;$('#asset-loading').textContent='Loading '+conceptTierName[requested].toLowerCase()+'…';
+  setDetailFeedback('Loading '+conceptTierName[requested].toLowerCase()+'… current car stays visible.');
+  if(!customAsset){Object.values(proxyGroups).forEach(g=>g.visible=true);$('#stage-caption').textContent='EDUCATIONAL ASSEMBLY · LOADING CONCEPT';}
+  let lastError,prepared,tier;
+  try{
+    for(const candidate of tiers){
+      if(revision!==selectionRevision)return;
+      let source;
+      try{
+        const response=await fetch(conceptFiles[candidate],{signal});
+        if(!response.ok||!response.body)throw Error('Concept asset '+response.status);
+        const bytes=candidate==='proxy'?await response.arrayBuffer():await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+        if(revision!==selectionRevision)return;
+        const loaded=await new GLTFLoader().parseAsync(bytes,'');source=loaded.scene;
+        if(revision!==selectionRevision){disposeVehicleTree([source]);return;}
+        prepared=prepareConcept(source);source=null;tier=candidate;break;
+      }catch(error){lastError=error;if(revision!==selectionRevision)return;}
+    }
+    if(!prepared)throw lastError||Error('Concept unavailable');
+    if(revision!==selectionRevision){disposeVehicleTree(Object.values(prepared.next));return;}
+    // Commit only once validation and independent geometry preparation have succeeded.
+    const pinned=current&&prepared.nextSystems[selected]?selected:null;
+    const wasIsolated=Boolean(pinned&&isolated);
+    const studyColour=$('#liveries .swatch.selected')?.dataset.color;
+    const priorColour=current&&paint.length?(paint[0].userData.studyOriginal?.color??paint[0].color.getHex()):null;
+    const profileColour=selector.value!=='qvist'?cars.find(c=>c.id===selector.value)?.color:null;
+    disposeCustom();
+    Object.values(proxyGroups).forEach(g=>g.visible=false);
+    groups=prepared.next;systems=prepared.nextSystems;customAsset=true;bundled=true;
+    Object.values(groups).forEach(g=>{car.add(g);g.position.set(...g.userData.offset).multiplyScalar(explode);});
+    paint=[];for(const g of Object.values(groups))g.traverse(o=>{if(o.isMesh&&['chassis','left-sidepod','right-sidepod','engine-cover'].includes(g.userData.system))paint.push(o.material)});
+    const colour=studyColour??priorColour??profileColour;
+    if(colour!==null&&colour!==undefined)paint.forEach(m=>m.color.set(colour));
+    isolated=wasIsolated;$('#isolate-part').classList.toggle('selected',isolated);
+    renderComponents();selected=null;choose(pinned);
+    if(!current&&!cameraActive)car.scale.setScalar(1.2);
+    $('#proxy').hidden=true;
+    $('#asset-note').textContent='Qvist 2026 concept. Detailed exterior; illustrative seams. No complete internal engine. Team profiles change reference data, not this geometry.';
+    conceptTier=tier;configureConceptDetail();
+    $('#asset-status').textContent=tier==='proxy'?'Lightweight model: simplified surfaces and small details.':tier==='fast'?'Fast-detail licensed model loaded. Simplified surfaces; '+(compactRenderer?'switch to Lightweight to reduce rendering cost.':'switch to Full detail for fine geometry.'):'Full-detail licensed model loaded.';
+    $('#stage-caption').textContent=conceptCaption(tier);
+    setDetailFeedback(tier!==requested?conceptTierName[requested]+' unavailable. '+conceptTierName[tier]+' loaded instead.':'');
+  }catch(error){
+    if(revision!==selectionRevision)return;
+    reportFailure('viewer','asset',error);
+    if(bundled&&conceptTier){
+      configureConceptDetail();
+      setDetailFeedback(conceptTierName[requested]+' unavailable. '+conceptTierName[conceptTier]+' retained; retry when ready.');
+      $('#asset-status').textContent='Requested detail unavailable; previous concept retained.';
+    }else{
+      if(!customAsset)Object.values(proxyGroups).forEach(g=>g.visible=true);
+      $('#stage-caption').textContent='EDUCATIONAL GEOMETRY · CONCEPT UNAVAILABLE';
+      $('#asset-status').textContent='Model unavailable. Educational assembly remains available.';
+      setDetailFeedback('Concept unavailable; educational assembly remains visible.');
+      // Allow retry in WebGL even when the first concept download failed.
+      configureConceptDetail();if(!software&&!customAsset){conceptDetail.disabled=false;conceptDetail.value='';}
+    }
+  }finally{if(revision===selectionRevision)$('#asset-loading').hidden=true;}
+}
+conceptDetail.onchange=()=>{const requested=conceptDetail.value;if(!conceptOptions({software,compact:compactRenderer}).includes(requested)||requested===conceptTier)return;conceptDetailPreference=requested;void loadConcept(beginSelection());};
 async function selectVehicleGeometry(id){
  const revision=beginSelection(),signal=selectionAbort.signal;
  try{
@@ -354,7 +420,7 @@ async function selectVehicleGeometry(id){
   const entry=catalog.vehicles.find(v=>v.id===id);
   if(entry?.status!=='verified-replica'){
    if(replica){disposeCustom();await loadConcept(revision);}else if(!customAsset){await loadConcept(revision);}
-   if(revision===selectionRevision)$('#stage-caption').textContent=id==='qvist'?(conceptTier==='fast'?'FAST DETAIL · QVIST 2026 CONCEPT · CC BY 4.0':conceptTier==='proxy'?'LIGHTWEIGHT MODEL · QVIST 2026 CONCEPT':'QVIST 2026 CONCEPT · CC BY 4.0'):'PROFILE DATA ONLY · SHARED EDUCATIONAL GEOMETRY';
+   if(revision===selectionRevision&&bundled)$('#stage-caption').textContent=conceptCaption(conceptTier);
    return;
   }
   if(software)throw Error('Textured replica requires WebGL');
@@ -384,7 +450,7 @@ async function selectVehicleGeometry(id){
   $('#asset-status').textContent='Replica unavailable; original team geometry not displayed.';
  }
 }
-loadConcept();
+loadConcept(beginSelection());
 
 $('#spatial-background').onclick=()=>{const button=$('#spatial-background'),studio=button.getAttribute('aria-pressed')!=='true';button.setAttribute('aria-pressed',String(studio));button.textContent=studio?'Studio background':'Camera background';$('#viewport').classList.toggle('spatial-studio',cameraActive&&studio);};
 $('#spatial-exit').onclick=()=>stop();
