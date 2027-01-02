@@ -1,5 +1,5 @@
 import {conceptOptions,conceptTierPlan,conceptTierName} from './concept-quality.mjs';
-import {initMobileLayout, viewerFovForAspect} from './mobile-layout.mjs';
+import {initMobileLayout, viewerFovForAspect} from './mobile-layout.mjs?v=20270103';
 import {createRenderer} from './renderer-factory.mjs';
 import {reportFailure} from './resource-loader.mjs';
 import * as THREE from 'three';
@@ -351,7 +351,7 @@ async function loadConcept(revision=selectionRevision){
   const requested=tiers[0];
   configureConceptDetail({busy:true});
   $('#asset-loading').hidden=false;$('#asset-loading').textContent='Loading '+conceptTierName[requested].toLowerCase()+'…';
-  setDetailFeedback('Loading '+conceptTierName[requested].toLowerCase()+'… current car stays visible.');
+  setDetailFeedback(current||customAsset?'Loading '+conceptTierName[requested].toLowerCase()+'… current car stays visible.':'');
   if(!customAsset){Object.values(proxyGroups).forEach(g=>g.visible=true);$('#stage-caption').textContent='EDUCATIONAL ASSEMBLY · LOADING CONCEPT';}
   let lastError,prepared,tier;
   try{
